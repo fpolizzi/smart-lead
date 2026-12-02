@@ -1,6 +1,8 @@
 package com.fpolizzi.smartlead.service.provider;
 
 import com.fpolizzi.smartlead.exception.AiProviderException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -12,6 +14,8 @@ import java.util.Map;
 @Component
 @Order(3)
 public class OllamaProvider implements AiProvider {
+
+    private static final Logger log = LoggerFactory.getLogger(OllamaProvider.class);
 
     private final RestClient restClient;
     private final String url;
@@ -36,6 +40,9 @@ public class OllamaProvider implements AiProvider {
             "options", Map.of("temperature", 0.1)
         );
 
+        log.debug("Ollama request: model={}, url={}, promptLength={}", model, url, prompt.length());
+        long start = System.nanoTime();
+
         GenerateResponse response;
         try {
             response = restClient.post()
@@ -44,15 +51,22 @@ public class OllamaProvider implements AiProvider {
                 .retrieve()
                 .body(GenerateResponse.class);
         } catch (RestClientException e) {
+            log.warn("Ollama request failed after {} ms: {}", elapsedMs(start), e.getMessage());
             throw new AiProviderException(getName() + " request failed", e);
         }
 
         String content = response == null ? null : response.response();
         if (content == null || content.isBlank()) {
+            log.warn("Ollama returned no content after {} ms", elapsedMs(start));
             throw new AiProviderException(getName() + " returned no content");
         }
 
+        log.debug("Ollama response in {} ms, contentLength={}", elapsedMs(start), content.length());
         return content;
+    }
+
+    private static long elapsedMs(long startNanos) {
+        return (System.nanoTime() - startNanos) / 1_000_000;
     }
 
     @Override

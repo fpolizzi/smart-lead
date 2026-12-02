@@ -32,3 +32,6 @@ replay_pid*
 
 # Maven build directory
 target/
+
+# Application logs (dev profile)
+logs/

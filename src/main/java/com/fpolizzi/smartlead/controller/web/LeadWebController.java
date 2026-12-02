@@ -2,6 +2,8 @@ package com.fpolizzi.smartlead.controller.web;
 
 import com.fpolizzi.smartlead.dto.LeadResponse;
 import com.fpolizzi.smartlead.service.TicketService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -17,6 +19,7 @@ import java.util.Set;
 @RequestMapping("/ui/leads")
 public class LeadWebController {
 
+    private static final Logger log = LoggerFactory.getLogger(LeadWebController.class);
     private static final Set<String> SORTABLE = Set.of("id", "title", "leadType", "priority", "createdAt");
 
     private final TicketService ticketService;
@@ -37,6 +40,7 @@ public class LeadWebController {
     /** A missing lead is rendered as a 404 page by WebExceptionHandler. */
     @GetMapping("/{leadId}")
     public String detail(@PathVariable Long leadId, Model model) {
+        log.debug("GET /ui/leads/{}", leadId);
         model.addAttribute("lead", LeadResponse.from(ticketService.getById(leadId)));
         return "leads/detail";
     }

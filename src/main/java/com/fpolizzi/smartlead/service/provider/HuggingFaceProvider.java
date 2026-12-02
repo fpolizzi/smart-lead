@@ -1,6 +1,8 @@
 package com.fpolizzi.smartlead.service.provider;
 
 import com.fpolizzi.smartlead.exception.AiProviderException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -13,6 +15,9 @@ import java.util.Map;
 @Component
 @Order(2)
 public class HuggingFaceProvider implements AiProvider {
+
+    // Never log apiKey or the Authorization header.
+    private static final Logger log = LoggerFactory.getLogger(HuggingFaceProvider.class);
 
     private final RestClient restClient;
     private final String apiKey;
@@ -44,6 +49,9 @@ public class HuggingFaceProvider implements AiProvider {
             "temperature", temperature
         );
 
+        log.debug("HuggingFace request: model={}, promptLength={}, maxTokens={}", model, prompt.length(), maxTokens);
+        long start = System.nanoTime();
+
         ChatResponse response;
         try {
             response = restClient.post()
@@ -53,15 +61,22 @@ public class HuggingFaceProvider implements AiProvider {
                 .retrieve()
                 .body(ChatResponse.class);
         } catch (RestClientException e) {
+            log.warn("HuggingFace request failed after {} ms: {}", elapsedMs(start), e.getMessage());
             throw new AiProviderException(getName() + " request failed", e);
         }
 
         String content = response == null ? null : response.firstContent();
         if (content == null || content.isBlank()) {
+            log.warn("HuggingFace returned no content after {} ms", elapsedMs(start));
             throw new AiProviderException(getName() + " returned no content");
         }
 
+        log.debug("HuggingFace response in {} ms, contentLength={}", elapsedMs(start), content.length());
         return content;
+    }
+
+    private static long elapsedMs(long startNanos) {
+        return (System.nanoTime() - startNanos) / 1_000_000;
     }
 
     @Override

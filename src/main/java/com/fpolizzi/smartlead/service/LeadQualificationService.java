@@ -2,6 +2,8 @@ package com.fpolizzi.smartlead.service;
 
 import com.fpolizzi.smartlead.dto.LeadAnalysisResponse;
 import com.fpolizzi.smartlead.exception.AiResponseParseException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 @Service
 public class LeadQualificationService {
 
+    private static final Logger log = LoggerFactory.getLogger(LeadQualificationService.class);
     /** Token in smart-lead-prompt.txt that is replaced with the inbound message. */
     static final String MESSAGE_PLACEHOLDER = "{{message}}";
     /** Keeps parse-error messages from carrying a whole model response. */
@@ -36,15 +39,21 @@ public class LeadQualificationService {
         // replace() rather than String.format: a '%' in the customer's message must not break the prompt.
         String message = inboundMessage != null ? inboundMessage : "";
         String finalPrompt = promptTemplate.replace(MESSAGE_PLACEHOLDER, message);
+        log.debug("Qualifying message: messageLength={}, promptLength={}", message.length(), finalPrompt.length());
         String rawResponse = aiService.generateText(finalPrompt);
         if (rawResponse == null || rawResponse.isBlank()) {
+            log.warn("AI returned an empty response for qualification");
             throw new AiResponseParseException("AI returned an empty response");
         }
         String cleanedJson = cleanJsonResponse(rawResponse);
 
         try {
-            return objectMapper.readValue(cleanedJson, LeadAnalysisResponse.class);
+            LeadAnalysisResponse analysis = objectMapper.readValue(cleanedJson, LeadAnalysisResponse.class);
+            log.debug("Qualification parsed: isLead={}, type={}, urgency={}, supportCategory={}",
+                    analysis.isLead(), analysis.type(), analysis.urgency(), analysis.supportCategory());
+            return analysis;
         } catch (JacksonException e) {
+            log.warn("Could not parse AI qualification response: {}", e.getOriginalMessage());
             throw new AiResponseParseException(
                     "Failed to parse AI response into LeadAnalysisResponse: " + truncateForError(rawResponse), e);
         }

@@ -84,6 +84,13 @@ On the list pages, click a column header to sort by it; click again to reverse t
 
 ## How it works and errors
 
-`LeadIntakeService` saves each message before requesting AI qualification. It creates a lead ticket only when the analysis identifies a lead; the saved message remains even if qualification fails. Data is stored in an in-memory H2 database and is lost on restart.
+`LeadIntakeService` saves each message before requesting AI qualification. It creates a lead ticket only when the analysis identifies a lead; the saved message remains even if qualification fails. In the `dev` profile, data is stored in an in-memory H2 database and is lost on restart.
+
+## Profiles
+
+- **`dev`** (default): embedded H2 in-memory database, schema recreated on each start, H2 console enabled, DEBUG logging for the application, Hibernate SQL and RestClient calls. Logs go to the console and to `logs/smartlead-dev.log` (rolling, 7 days).
+- Select a profile with the `SPRING_PROFILES_ACTIVE` environment variable (e.g. `SPRING_PROFILES_ACTIVE=prod`). `prod` is not yet defined.
+
+H2 console (dev): `http://localhost:8080/v1/api/h2-console`, JDBC URL `jdbc:h2:mem:smartlead`, user `sa`, empty password.
 
 The AI service tries Groq, Hugging Face, then Ollama on provider failure. `GlobalExceptionHandler` returns problem details for common failures: `400` for invalid input or malformed JSON, `404` for a missing lead, `503` when all AI providers are unavailable, and `502` when qualification receives unparseable AI output. Unsupported methods return `405`, and unexpected errors return `500`.

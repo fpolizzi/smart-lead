@@ -8,6 +8,8 @@ import com.fpolizzi.smartlead.service.CommentService;
 import com.fpolizzi.smartlead.service.IntakeResult;
 import com.fpolizzi.smartlead.service.LeadIntakeService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -26,6 +28,7 @@ import java.util.Set;
 @RequestMapping("/ui/messages")
 public class MessageWebController {
 
+    private static final Logger log = LoggerFactory.getLogger(MessageWebController.class);
     private static final Set<String> SORTABLE = Set.of("id", "senderEmail", "content", "createdAt");
 
     private final LeadIntakeService leadIntakeService;
@@ -49,6 +52,7 @@ public class MessageWebController {
                          Model model,
                          RedirectAttributes redirect) {
         if (binding.hasErrors()) {
+            log.debug("POST /ui/messages: validation failed, fields={}", binding.getFieldErrorCount());
             return "messages/form";
         }
 
@@ -57,6 +61,7 @@ public class MessageWebController {
             result = leadIntakeService.process(form.toRequest());
         } catch (AiUnavailableException | AiResponseParseException e) {
             // The message is stored before the AI call, so it is kept even though no lead was created.
+            log.warn("POST /ui/messages: AI qualification failed, message kept without a lead: {}", e.getClass().getSimpleName());
             redirect.addFlashAttribute("warning",
                     "Your message was saved, but the AI could not analyse it, so no lead was created.");
             return "redirect:/ui/messages";
