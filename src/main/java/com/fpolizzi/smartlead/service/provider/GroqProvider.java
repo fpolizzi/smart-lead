@@ -1,6 +1,8 @@
 package com.fpolizzi.smartlead.service.provider;
 
 import com.fpolizzi.smartlead.exception.AiProviderException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -13,6 +15,9 @@ import java.util.Map;
 @Component
 @Order(1)
 public class GroqProvider implements AiProvider {
+    // Never log apiKey or the Authorization header.
+    private static final Logger log = LoggerFactory.getLogger(GroqProvider.class);
+
     private final RestClient restClient;
     private final String apiKey;
     private final String url;
@@ -47,6 +52,9 @@ public class GroqProvider implements AiProvider {
             "temperature", temperature
         );
 
+        log.debug("Groq request: model={}, promptLength={}, maxTokens={}", model, prompt.length(), maxTokens);
+        long start = System.nanoTime();
+
         ChatResponse response;
         try {
             response = restClient.post()
@@ -56,19 +64,26 @@ public class GroqProvider implements AiProvider {
                 .retrieve()
                 .body(ChatResponse.class);
         } catch (RestClientException e) {
+            log.warn("Groq request failed after {} ms: {}", elapsedMs(start), e.getMessage());
             throw new AiProviderException("Groq request failed", e);
         }
 
         String content = response == null ? null : response.firstContent();
         if (content == null || content.isBlank()) {
+            log.warn("Groq returned no content after {} ms", elapsedMs(start));
             throw new AiProviderException("Groq returned no content");
         }
+        log.debug("Groq response in {} ms, contentLength={}", elapsedMs(start), content.length());
         return content;
     }
 
     @Override
     public String getName() {
         return "Groq (" + model + ")";
+    }
+
+    private static long elapsedMs(long startNanos) {
+        return (System.nanoTime() - startNanos) / 1_000_000;
     }
 
     private record ChatResponse(List<Choice> choices) {

@@ -2,6 +2,8 @@ package com.fpolizzi.smartlead.service;
 
 import com.fpolizzi.smartlead.entity.Comment;
 import com.fpolizzi.smartlead.repository.CommentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -9,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CommentService {
+
+    private static final Logger log = LoggerFactory.getLogger(CommentService.class);
 
     private final CommentRepository commentRepository;
 
@@ -19,11 +23,13 @@ public class CommentService {
     /** Stores the raw inbound message. The sender email may be null when the form does not provide one. */
     @Transactional
     public Comment record(String senderEmail, String content) {
+        log.debug("Storing comment: sender={}, contentLength={}", senderEmail, content == null ? 0 : content.length());
         return commentRepository.save(new Comment(senderEmail, content));
     }
 
     @Transactional(readOnly = true)
     public Page<Comment> findAll(Pageable pageable) {
+        log.debug("Listing messages: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
         return commentRepository.findAll(pageable);
     }
 }
