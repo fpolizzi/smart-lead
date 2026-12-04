@@ -1,5 +1,6 @@
 package com.fpolizzi.smartlead;
 
+import com.fpolizzi.smartlead.config.RequiredProdSettingsCheck;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -9,7 +10,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class SmartLeadApp {
     public static void main(String[] args) {
-        SpringApplication.run(SmartLeadApp.class, args);
+        SpringApplication application = new SpringApplication(SmartLeadApp.class);
+        application.addListeners(new RequiredProdSettingsCheck());
+        application.run(args);
     }
 }
-

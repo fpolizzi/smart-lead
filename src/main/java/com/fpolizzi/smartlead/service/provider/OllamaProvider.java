@@ -51,7 +51,8 @@ public class OllamaProvider implements AiProvider {
                 .retrieve()
                 .body(GenerateResponse.class);
         } catch (RestClientException e) {
-            log.warn("Ollama request failed after {} ms: {}", elapsedMs(start), e.getMessage());
+            log.warn("Ollama request failed after {} ms: {}", elapsedMs(start), e.getClass().getSimpleName());
+            log.debug("Ollama error detail: {}", e.getMessage());
             throw new AiProviderException(getName() + " request failed", e);
         }
 
