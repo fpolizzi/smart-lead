@@ -7,6 +7,7 @@ import com.fpolizzi.smartlead.entity.Ticket;
 import com.fpolizzi.smartlead.service.CommentService;
 import com.fpolizzi.smartlead.service.IntakeResult;
 import com.fpolizzi.smartlead.service.LeadIntakeService;
+import com.fpolizzi.smartlead.util.LogSanitizer;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,7 +41,7 @@ public class MessageController {
     /** Stores the message, qualifies it with the AI, and opens a lead when it qualifies. */
     @PostMapping
     public ResponseEntity<MessageIntakeResponse> create(@Valid @RequestBody InboundMessageRequest request) {
-        log.debug("POST /messages: sender={}", request.senderEmail());
+        log.debug("POST /messages: sender={}", LogSanitizer.maskEmail(request.senderEmail()));
         IntakeResult result = leadIntakeService.process(request);
         Ticket ticket = result.ticket();
 
