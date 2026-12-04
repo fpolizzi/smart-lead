@@ -64,7 +64,8 @@ public class GroqProvider implements AiProvider {
                 .retrieve()
                 .body(ChatResponse.class);
         } catch (RestClientException e) {
-            log.warn("Groq request failed after {} ms: {}", elapsedMs(start), e.getMessage());
+            log.warn("Groq request failed after {} ms: {}", elapsedMs(start), e.getClass().getSimpleName());
+            log.debug("Groq error detail: {}", e.getMessage());
             throw new AiProviderException("Groq request failed", e);
         }
 

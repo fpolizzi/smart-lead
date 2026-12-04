@@ -1,0 +1,25 @@
+# Local PostgreSQL 18 for the prod profile.
+# Credentials are read from the git-ignored .env file (same DB_* variables the application uses).
+#   docker compose up -d
+services:
+  postgres:
+    image: postgres:18
+    container_name: smartlead-postgres
+    environment:
+      POSTGRES_DB: smartlead
+      POSTGRES_USER: ${DB_USERNAME:?set DB_USERNAME in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    ports:
+      # Host port defaults to 5432; set DB_PORT in .env if another PostgreSQL already uses it.
+      - "${DB_PORT:-5433}:5432"
+    # PostgreSQL 18 images keep data under /var/lib/postgresql, so mount the parent directory.
+    volumes:
+      - smartlead-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d smartlead"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  smartlead-pgdata:

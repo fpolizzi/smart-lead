@@ -32,9 +32,21 @@
         </root>
     </springProfile>
 
-    <!-- ===================== everything except dev ===================== -->
-    <!-- TODO(prod): replace with a dedicated prod section (JSON/file appender, WARN/INFO levels) -->
-    <springProfile name="!dev">
+    <!-- ===================== prod: console only, INFO; log collector handles retention ===================== -->
+    <springProfile name="prod">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>${LOG_PATTERN}</pattern>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!-- ===================== any other profile: console INFO ===================== -->
+    <springProfile name="!dev &amp; !prod">
         <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
             <encoder>
                 <pattern>${LOG_PATTERN}</pattern>

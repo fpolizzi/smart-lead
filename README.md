@@ -89,8 +89,72 @@ On the list pages, click a column header to sort by it; click again to reverse t
 ## Profiles
 
 - **`dev`** (default): embedded H2 in-memory database, schema recreated on each start, H2 console enabled, DEBUG logging for the application, Hibernate SQL and RestClient calls. Logs go to the console and to `logs/smartlead-dev.log` (rolling, 7 days).
-- Select a profile with the `SPRING_PROFILES_ACTIVE` environment variable (e.g. `SPRING_PROFILES_ACTIVE=prod`). `prod` is not yet defined.
+- **`prod`**: PostgreSQL 18, schema managed by Flyway (`src/main/resources/db/migration`) with Hibernate `ddl-auto=validate`, no H2 console, no SQL logging, INFO logging to the console only. Exception details are not returned to HTTP clients.
+- Select a profile with the `SPRING_PROFILES_ACTIVE` environment variable (e.g. `SPRING_PROFILES_ACTIVE=prod`).
 
 H2 console (dev): `http://localhost:8080/v1/api/h2-console`, JDBC URL `jdbc:h2:mem:smartlead`, user `sa`, empty password.
+
+### Running prod locally
+
+1. Add the database settings to your git-ignored `.env` (see `.env-dummy`): `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`. Docker Compose reads the same `DB_USERNAME` and `DB_PASSWORD`.
+2. Start PostgreSQL 18: `docker compose up -d`.
+3. Run the app: `SPRING_PROFILES_ACTIVE=prod mvn spring-boot:run`.
+
+The app fails at startup if `DB_URL`, `DB_USERNAME` or `DB_PASSWORD` is missing. Unlike dev, prod data persists across restarts.
+
+Schema changes go in a new Flyway migration (`V3__...sql`, and so on). Never edit an applied migration.
+
+### Database users
+
+Use two PostgreSQL roles in production:
+
+- **Migration user** (`DB_MIGRATION_USERNAME`, `DB_MIGRATION_PASSWORD`): owns the schema and runs Flyway. Needs DDL rights.
+- **Application user** (`DB_USERNAME`, `DB_PASSWORD`): reads and writes data only.
+
+If `DB_MIGRATION_*` is not set, the application user runs migrations, which is fine for local work but not for production. Example application role (run as the migration user, after the schema exists):
+
+```sql
+CREATE ROLE smartlead_app LOGIN PASSWORD '...';
+GRANT CONNECT ON DATABASE smartlead TO smartlead_app;
+GRANT USAGE ON SCHEMA public TO smartlead_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON comment, ticket TO smartlead_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO smartlead_app;
+```
+
+### Running migrations across several instances
+
+Flyway locks the schema, so instances may start together. A failed migration, though, stops every instance that tries it. For more than one instance, run one instance (or a deploy step) with migrations on, then start the rest with `DB_MIGRATE_ON_STARTUP=false`.
+
+### Verifying a hand-made schema
+
+Hibernate's `validate` checks table, column and type only. It does not check `CHECK` or `UNIQUE` constraints, lengths or indexes. Before a database created by hand is baselined, run this and compare it with a database created by the migrations. Expected: 3 `CHECK` constraints and 1 `UNIQUE` on `ticket`, and both `created_at` indexes.
+
+```sql
+SELECT conrelid::regclass AS table_name, contype, COUNT(*)
+FROM pg_constraint
+WHERE conrelid IN ('comment'::regclass, 'ticket'::regclass) AND contype IN ('c', 'u', 'p', 'f')
+GROUP BY 1, 2 ORDER BY 1, 2;
+
+SELECT tablename, indexname FROM pg_indexes
+WHERE tablename IN ('comment', 'ticket') ORDER BY 1, 2;
+```
+
+### Backups and rollback
+
+Before any deploy that runs a migration, take a backup:
+
+```sh
+pg_dump --format=custom --file=smartlead-before-deploy.dump smartlead
+```
+
+Flyway Community has no undo. To roll back a migration by hand, run its reverse script from `docs/db/rollback/` (for example `V2__rollback.sql`), then delete its row so Flyway treats it as not applied:
+
+```sql
+DELETE FROM flyway_schema_history WHERE version = '2';
+```
+
+If the rollback is more than dropping objects, restore from the backup instead.
+
+**What prod logs:** request ids, lead ids, providers used, durations, and error types. **What it does not log:** SQL or bind values, sender email addresses (dev shows them masked), message text, AI output, API keys, or Authorization headers. Error details appear at DEBUG only.
 
 The AI service tries Groq, Hugging Face, then Ollama on provider failure. `GlobalExceptionHandler` returns problem details for common failures: `400` for invalid input or malformed JSON, `404` for a missing lead, `503` when all AI providers are unavailable, and `502` when qualification receives unparseable AI output. Unsupported methods return `405`, and unexpected errors return `500`.

@@ -16,6 +16,7 @@ public class MessageForm {
     private String message;
 
     @Email
+    @Size(max = InboundMessageRequest.MAX_EMAIL_LENGTH)
     private String senderEmail;
 
     public String getMessage() {

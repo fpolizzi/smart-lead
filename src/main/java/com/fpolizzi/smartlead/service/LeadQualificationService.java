@@ -53,7 +53,9 @@ public class LeadQualificationService {
                     analysis.isLead(), analysis.type(), analysis.urgency(), analysis.supportCategory());
             return analysis;
         } catch (JacksonException e) {
-            log.warn("Could not parse AI qualification response: {}", e.getOriginalMessage());
+            // Jackson's message can quote the AI output (and so the customer's text): keep it out of WARN logs.
+            log.warn("Could not parse AI qualification response: {}", e.getClass().getSimpleName());
+            log.debug("Parse error detail: {}", e.getOriginalMessage());
             throw new AiResponseParseException(
                     "Failed to parse AI response into LeadAnalysisResponse: " + truncateForError(rawResponse), e);
         }

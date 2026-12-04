@@ -65,7 +65,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AiResponseParseException.class)
     public ProblemDetail handleAiResponseParse(AiResponseParseException e) {
-        log.error("Unparseable AI response", e);
+        // The exception message can contain the AI output, so only the type goes to ERROR; detail is DEBUG only.
+        log.error("Unparseable AI response: {}", e.getClass().getSimpleName());
+        log.debug("Unparseable AI response detail: {}", e.getMessage());
         return problem(HttpStatus.BAD_GATEWAY, "AI provider returned an invalid response");
     }
 

@@ -31,8 +31,7 @@ public class LeadIntakeService {
     }
 
     public IntakeResult process(InboundMessageRequest request) {
-        log.info("Intake started: sender={}, messageLength={}",
-                request.senderEmail(), request.message().length());
+        log.info("Intake started: messageLength={}", request.message().length());
 
         // Saved first so the message is kept even if the AI call fails.
         Comment comment = commentService.record(request.senderEmail(), request.message());

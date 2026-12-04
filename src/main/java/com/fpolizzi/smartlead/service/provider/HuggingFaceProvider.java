@@ -61,7 +61,8 @@ public class HuggingFaceProvider implements AiProvider {
                 .retrieve()
                 .body(ChatResponse.class);
         } catch (RestClientException e) {
-            log.warn("HuggingFace request failed after {} ms: {}", elapsedMs(start), e.getMessage());
+            log.warn("HuggingFace request failed after {} ms: {}", elapsedMs(start), e.getClass().getSimpleName());
+            log.debug("HuggingFace error detail: {}", e.getMessage());
             throw new AiProviderException(getName() + " request failed", e);
         }
 
