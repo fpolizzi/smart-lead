@@ -1,5 +1,14 @@
 package com.fpolizzi.smartlead.controller;
 
+import com.fpolizzi.smartlead.config.OpenApiConfig;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.ProblemDetail;
 import com.fpolizzi.smartlead.dto.InboundMessageRequest;
 import com.fpolizzi.smartlead.dto.MessageIntakeResponse;
 import com.fpolizzi.smartlead.dto.MessageResponse;
@@ -26,6 +35,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/messages")
+@Tag(name = "Messages", description = "Inbound messages and their AI qualification")
 public class MessageController {
 
     private static final Logger log = LoggerFactory.getLogger(MessageController.class);
@@ -39,6 +49,14 @@ public class MessageController {
     }
 
     /** Stores the message, qualifies it with the AI, and opens a lead when it qualifies. */
+    @Operation(summary = "Submit a message",
+            description = "Stores the message, qualifies it with the AI and opens a lead when it qualifies. "
+                    + "leadId in the response is null when the message is not a lead.")
+    @ApiResponse(responseCode = "201", description = "Message stored",
+            headers = @Header(name = "Location", description = "URL of the created lead. Only set when a lead was created."))
+    @ApiResponse(responseCode = "400", description = "Validation failed or the body is unreadable", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "502", description = "The AI provider answered with something unusable", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "The AI provider is unavailable", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @PostMapping
     public ResponseEntity<MessageIntakeResponse> create(@Valid @RequestBody InboundMessageRequest request) {
         log.debug("POST /messages: sender={}", LogSanitizer.maskEmail(request.senderEmail()));
@@ -56,8 +74,13 @@ public class MessageController {
         return response.body(MessageIntakeResponse.from(result));
     }
 
+    @Operation(summary = "List messages",
+            description = "Paged list of messages. Default: page 0, size 20, sorted by createdAt descending. Maximum page size is 25.")
+    @ApiResponse(responseCode = "200", description = "Page of messages")
+    @ApiResponse(responseCode = "400", description = "Invalid paging or sorting parameter", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @GetMapping
     public PagedModel<MessageResponse> list(
+            @ParameterObject
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         log.debug("GET /messages: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
         return new PagedModel<>(commentService.findAll(pageable).map(MessageResponse::from));
