@@ -57,6 +57,31 @@ class TicketServiceTest {
     }
 
     @Test
+    void updateDropsCategoryForNonSupportLeads() {
+        Ticket ticket = new Ticket("Double charge", LeadType.SUPPORT, Category.BILLING, Priority.HIGH,
+            "Customer charged twice.", new Comment("bob@example.com", "I was charged twice."));
+        when(repository.findById(5L)).thenReturn(Optional.of(ticket));
+
+        service.update(5L, "Partner", LeadType.PARTNERSHIP, Category.BILLING, Priority.LOW, "Wants to partner");
+
+        assertThat(ticket.getTitle()).isEqualTo("Partner");
+        assertThat(ticket.getLeadType()).isEqualTo(LeadType.PARTNERSHIP);
+        assertThat(ticket.getCategory()).isNull();
+        assertThat(ticket.getPriority()).isEqualTo(Priority.LOW);
+        assertThat(ticket.getSummary()).isEqualTo("Wants to partner");
+    }
+
+    @Test
+    void deleteRemovesExistingLeadsAndReturnsCount() {
+        Ticket ticket = new Ticket("Demo", LeadType.DEMO_REQUEST, null, Priority.MEDIUM, "Demo",
+            new Comment("carol@example.com", "Demo please"));
+        when(repository.findAllById(List.of(5L, 6L))).thenReturn(List.of(ticket));
+
+        assertThat(service.delete(List.of(5L, 6L))).isEqualTo(1);
+        verify(repository).deleteAll(List.of(ticket));
+    }
+
+    @Test
     void getByIdReturnsTicket() {
         Ticket ticket = new Ticket("Demo", LeadType.DEMO_REQUEST, null, Priority.MEDIUM, "Demo",
             new Comment("carol@example.com", "Demo please"));

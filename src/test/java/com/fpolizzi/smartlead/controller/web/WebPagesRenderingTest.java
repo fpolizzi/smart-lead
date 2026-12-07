@@ -14,7 +14,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -94,6 +96,51 @@ class WebPagesRenderingTest {
         mvc.perform(get("/ui/leads").param("sort", "bogus,asc"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Leads")));
+    }
+
+    @Test
+    void leadCanBeEditedAndDeletedAndItsMessageIsKept() throws Exception {
+        Comment comment = commentService.record(null, "Edit and delete check message");
+        Long id = ticketService.createFromAnalysis(new LeadAnalysisResponse(
+            true, "Edit check lead", "support", "low", "Original summary", "BUG"), comment).getId();
+
+        mvc.perform(get("/ui/leads/{id}/edit", id))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("value=\"Edit check lead\"")))
+            .andExpect(content().string(containsString("Original summary")));
+
+        mvc.perform(post("/ui/leads/{id}/edit", id)
+                .param("title", "Edited lead").param("leadType", "PARTNERSHIP").param("category", "BUG")
+                .param("priority", "HIGH").param("summary", "Changed summary"))
+            .andExpect(redirectedUrl("/ui/leads/" + id));
+
+        Ticket edited = ticketService.getById(id);
+        assertThat(edited.getTitle()).isEqualTo("Edited lead");
+        assertThat(edited.getCategory()).isNull();
+
+        mvc.perform(get("/ui/leads").param("searchString", "Edited lead"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("name=\"ids\"")))
+            .andExpect(content().string(containsString("name=\"searchString\" value=\"Edited lead\"")));
+
+        mvc.perform(post("/ui/leads/delete").param("ids", id.toString()))
+            .andExpect(status().is3xxRedirection());
+
+        mvc.perform(get("/ui/leads/{id}", id)).andExpect(status().isNotFound());
+        mvc.perform(get("/ui/messages").param("size", "100"))
+            .andExpect(content().string(containsString("Edit and delete check message")));
+    }
+
+    @Test
+    void invalidEditShowsFieldErrors() throws Exception {
+        Long id = ticketService.createFromAnalysis(new LeadAnalysisResponse(
+            true, "Invalid edit lead", "partnership", "low", "Summary", null),
+            commentService.record(null, "Invalid edit message")).getId();
+
+        mvc.perform(post("/ui/leads/{id}/edit", id)
+                .param("title", "").param("leadType", "PARTNERSHIP").param("priority", "LOW").param("summary", "x"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("is-invalid")));
     }
 
     @Test

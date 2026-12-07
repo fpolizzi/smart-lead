@@ -1,5 +1,6 @@
 package com.fpolizzi.smartlead.repository;
 
+import com.fpolizzi.smartlead.dto.LeadFilter;
 import com.fpolizzi.smartlead.entity.Comment;
 import com.fpolizzi.smartlead.entity.Ticket;
 import com.fpolizzi.smartlead.entity.enums.Category;
@@ -267,5 +268,54 @@ class RepositoryIntegrationTest {
     private void assertRejected(Ticket ticket) {
         assertThatThrownBy(() -> ticketRepository.saveAndFlush(ticket))
                 .isInstanceOfAny(ConstraintViolationException.class, DataIntegrityViolationException.class);
+    }
+
+    private void saveTicket(String email, String title, LeadType type, Category category, Priority priority, String summary) {
+        Comment comment = commentRepository.save(new Comment(email, "body"));
+        ticketRepository.save(new Ticket(title, type, category, priority, summary, comment));
+    }
+
+    private Page<Ticket> search(LeadFilter filter) {
+        return ticketRepository.findAll(TicketSpecifications.from(filter), PageRequest.of(0, 10));
+    }
+
+    @Test
+    void filtersByEnumsAndTextAndCombinesThem() {
+        saveTicket("a@x.com", "Demo for Acme", LeadType.DEMO_REQUEST, null, Priority.HIGH, "Wants a demo");
+        saveTicket("b@x.com", "Double charge", LeadType.SUPPORT, Category.BILLING, Priority.HIGH, "Charged twice");
+        saveTicket("c@y.com", "Login bug", LeadType.SUPPORT, Category.BUG, Priority.LOW, "Cannot log in");
+
+        assertThat(search(LeadFilter.empty()).getTotalElements()).isEqualTo(3);
+        assertThat(search(new LeadFilter(null, LeadType.SUPPORT, null, null, null, null)).getTotalElements()).isEqualTo(2);
+        assertThat(search(new LeadFilter(null, null, Priority.HIGH, null, null, null)).getTotalElements()).isEqualTo(2);
+        assertThat(search(new LeadFilter(null, null, null, Category.BUG, null, null)).getContent())
+                .extracting(Ticket::getTitle).containsExactly("Login bug");
+        assertThat(search(new LeadFilter("DEMO", null, null, null, null, null)).getContent())
+                .extracting(Ticket::getTitle).containsExactly("Demo for Acme");
+        assertThat(search(new LeadFilter("charged", null, null, null, null, null)).getTotalElements()).isEqualTo(1);
+        assertThat(search(new LeadFilter("@y.com", null, null, null, null, null)).getContent())
+                .extracting(Ticket::getTitle).containsExactly("Login bug");
+        assertThat(search(new LeadFilter(null, LeadType.SUPPORT, Priority.HIGH, null, null, null)).getContent())
+                .extracting(Ticket::getTitle).containsExactly("Double charge");
+    }
+
+    @Test
+    void textSearchTreatsLikeWildcardsLiterally() {
+        saveTicket("a@x.com", "100% sure", LeadType.OTHER, null, Priority.LOW, "s1");
+        saveTicket("b@x.com", "Something else", LeadType.OTHER, null, Priority.LOW, "s2");
+
+        assertThat(search(new LeadFilter("%", null, null, null, null, null)).getContent())
+                .extracting(Ticket::getTitle).containsExactly("100% sure");
+        assertThat(search(new LeadFilter("_", null, null, null, null, null)).getTotalElements()).isZero();
+    }
+
+    @Test
+    void dateRangeIncludesTheWholeEndDay() {
+        saveTicket("a@x.com", "Today", LeadType.OTHER, null, Priority.LOW, "s");
+        java.time.LocalDate today = java.time.LocalDate.now();
+
+        assertThat(search(new LeadFilter(null, null, null, null, today, today)).getTotalElements()).isEqualTo(1);
+        assertThat(search(new LeadFilter(null, null, null, null, today.plusDays(1), null)).getTotalElements()).isZero();
+        assertThat(search(new LeadFilter(null, null, null, null, null, today.minusDays(1))).getTotalElements()).isZero();
     }
 }

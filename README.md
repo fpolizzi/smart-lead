@@ -61,6 +61,8 @@ curl 'http://localhost:8080/v1/api/leads?page=0&size=10'
 
 `message` is required, nonblank, and at most 2,000 characters; `senderEmail` is optional and must be a valid email if supplied. A successful POST returns `201` with `message`, `analysis`, and `leadId`. If the AI qualifies the message as a lead, `leadId` is non-null and the response includes a `Location` header. Otherwise `leadId` is null and there is no `Location` header. AI results are not deterministic.
 
+Interactive OpenAPI docs for `/ai`, `/leads` and `/messages` are at `http://localhost:8080/v1/api/swagger-ui.html` in the `dev` profile. They are disabled in `prod`.
+
 Use a real `leadId` from a successful POST or an `id` from the leads list:
 
 ```sh
@@ -79,8 +81,18 @@ A server-rendered interface (Thymeleaf and Bootstrap 5, loaded from a CDN) sits 
 | Send a message | `http://localhost:8080/v1/api/ui/messages/new` |
 | Stored messages | `http://localhost:8080/v1/api/ui/messages` |
 | Leads | `http://localhost:8080/v1/api/ui/leads` |
+| Lead detail | `http://localhost:8080/v1/api/ui/leads/{id}` |
+| Edit a lead | `http://localhost:8080/v1/api/ui/leads/{id}/edit` |
 
-On the list pages, click a column header to sort by it; click again to reverse the order. The sort is kept when you change page. `priority` sorts alphabetically (HIGH, LOW, MEDIUM), not by severity. The web pages use the same services as the API, so they follow the same rules. A message that the AI cannot analyse is still saved; the list page then shows a warning. Templates are in `src/main/resources/templates`.
+`http://localhost:8080/v1/api/ui` is the home page.
+
+On the list pages, click a column header to sort by it; click again to reverse the order. The sort is kept when you change page. `priority` sorts alphabetically (HIGH, LOW, MEDIUM), not by severity.
+
+The leads list can be filtered by search text (`searchString`, trimmed and capped at 100 characters), lead type, priority, category, and a created-from and created-to date. Filters are kept when you sort or change page.
+
+To edit a lead, open it and choose edit. You can change the title (required, up to 255 characters), lead type, priority, category (used only for `SUPPORT` leads) and summary (required, up to 1,000 characters). The id, creation date and source message cannot be changed. To delete leads, select them in the list and submit; you return to the first page with your filters, sort and page size kept. Editing and deleting are available only in the web UI, not in the REST API.
+
+Reading and creating data use the same services as the API, so they follow the same rules. A message that the AI cannot analyse is still saved; the list page then shows a warning. Templates are in `src/main/resources/templates`.
 
 ## How it works and errors
 
