@@ -7,6 +7,8 @@
 <main class="container">
     <h1 class="h3 mb-3">Leads</h1>
 
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
     <!-- The filter inputs sit in the table's second header row (form="leadFilter"), so each one lines up with its column. -->
     <form id="leadFilter" method="get" th:action="@{/ui/leads}">
         <input type="hidden" name="size" th:value="${leads.size}">
@@ -15,19 +17,30 @@
 
     <p th:if="${filtered}" class="text-muted small" th:text="${leads.totalElements + ' matching lead(s)'}">3 matching lead(s)</p>
 
+    <!-- The row checkboxes attach to this form with form="leadDelete". -->
+    <form id="leadDelete" method="post" th:action="@{/ui/leads/delete}" class="mb-2"
+          onsubmit="return confirm('Delete the selected leads? This cannot be undone.')">
+        <th:block th:replace="~{fragments/layout :: listState(${leads.size}, ${sortProperty}, ${sortDirection})}"></th:block>
+        <button id="deleteSelected" type="submit" class="btn btn-outline-danger btn-sm">Delete selected</button>
+    </form>
+
     <div class="table-responsive">
         <table class="table table-hover align-middle" style="table-layout: fixed; min-width: 56rem;">
             <colgroup>
+                <col style="width: 4%">
                 <col style="width: 5%">
-                <col style="width: 27%">
+                <col style="width: 21%">
+                <col style="width: 14%">
+                <col style="width: 12%">
+                <col style="width: 11%">
+                <col style="width: 18%">
                 <col style="width: 15%">
-                <col style="width: 13%">
-                <col style="width: 12%">
-                <col style="width: 16%">
-                <col style="width: 12%">
             </colgroup>
             <thead>
             <tr>
+                <th scope="col">
+                    <input id="selectAll" type="checkbox" class="form-check-input" aria-label="Select all leads on this page">
+                </th>
                 <th th:replace="~{fragments/layout :: sortHeader('#', 'id', '/ui/leads', ${sortProperty}, ${sortDirection}, ${leads.size})}"></th>
                 <th th:replace="~{fragments/layout :: sortHeader('Title', 'title', '/ui/leads', ${sortProperty}, ${sortDirection}, ${leads.size})}"></th>
                 <th th:replace="~{fragments/layout :: sortHeader('Type', 'leadType', '/ui/leads', ${sortProperty}, ${sortDirection}, ${leads.size})}"></th>
@@ -38,9 +51,10 @@
             </tr>
             <tr class="table-light">
                 <td></td>
+                <td></td>
                 <td>
-                    <input type="search" name="q" form="leadFilter" class="form-control form-control-sm" maxlength="100"
-                           placeholder="Title, summary, email" aria-label="Search" th:value="${filter.q}">
+                    <input type="search" name="searchString" form="leadFilter" class="form-control form-control-sm" maxlength="100"
+                           placeholder="Title, summary, email" aria-label="Search" th:value="${filter.searchString}">
                 </td>
                 <td>
                     <select name="leadType" form="leadFilter" class="form-select form-select-sm" aria-label="Type">
@@ -77,6 +91,10 @@
             </thead>
             <tbody>
             <tr th:each="lead : ${leads.content}">
+                <td>
+                    <input type="checkbox" class="form-check-input lead-select" name="ids" form="leadDelete"
+                           th:value="${lead.id}" th:aria-label="${'Select lead ' + lead.id}">
+                </td>
                 <td th:text="${lead.id}">1</td>
                 <td class="text-truncate">
                     <a th:href="@{/ui/leads/{id}(id=${lead.id})}" th:text="${lead.title}" th:title="${lead.summary}">Title</a>
@@ -89,10 +107,19 @@
                           th:text="${lead.priority}">LOW</span>
                 </td>
                 <td class="text-nowrap" th:text="${#temporals.format(lead.createdAt, 'yyyy-MM-dd HH:mm')}">date</td>
-                <td></td>
+                <td class="text-nowrap">
+                    <a th:href="@{/ui/leads/{id}/edit(id=${lead.id})}" class="btn btn-outline-primary btn-sm">Edit</a>
+                    <!-- A separate form, so this deletes only its own row, whatever is checked. -->
+                    <form method="post" th:action="@{/ui/leads/delete}" class="d-inline"
+                          onsubmit="return confirm('Delete this lead? This cannot be undone.')">
+                        <input type="hidden" name="ids" th:value="${lead.id}">
+                        <th:block th:replace="~{fragments/layout :: listState(${leads.size}, ${sortProperty}, ${sortDirection})}"></th:block>
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                    </form>
+                </td>
             </tr>
             <tr th:if="${leads.empty}">
-                <td colspan="7" class="text-center text-muted py-5">
+                <td colspan="8" class="text-center text-muted py-5">
                     <span th:if="${filtered}">No leads match your filters. <a th:href="@{/ui/leads}">Clear filters</a></span>
                     <span th:unless="${filtered}">No leads yet. Leads appear here when a message qualifies.</span>
                 </td>
@@ -103,5 +130,26 @@
 
     <div th:replace="~{fragments/layout :: pagination(${leads}, '/ui/leads', ${sortProperty}, ${sortDirection})}"></div>
 </main>
+
+<script>
+    const selectAll = document.getElementById('selectAll');
+    const boxes = Array.from(document.querySelectorAll('.lead-select'));
+    const deleteSelected = document.getElementById('deleteSelected');
+
+    function refresh() {
+        const checked = boxes.filter(box => box.checked).length;
+        deleteSelected.disabled = checked === 0;
+        selectAll.checked = checked > 0 && checked === boxes.length;
+        selectAll.indeterminate = checked > 0 && checked < boxes.length;
+    }
+
+    selectAll.addEventListener('change', () => {
+        boxes.forEach(box => box.checked = selectAll.checked);
+        refresh();
+    });
+    boxes.forEach(box => box.addEventListener('change', refresh));
+    // Also runs when the browser restores checkboxes after Back.
+    window.addEventListener('pageshow', refresh);
+</script>
 </body>
 </html>

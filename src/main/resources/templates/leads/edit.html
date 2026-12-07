@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Edit lead')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container" style="max-width: 800px;">
+    <h1 class="h3 mb-3" th:text="${'Edit lead #' + leadId}">Edit lead</h1>
+
+    <form method="post" th:action="@{/ui/leads/{id}/edit(id=${leadId})}" th:object="${leadForm}" novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="title">Title</label>
+            <input type="text" class="form-control" maxlength="255" th:field="*{title}" th:errorclass="is-invalid">
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Error</div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="leadType">Type</label>
+            <select class="form-select" th:field="*{leadType}" th:errorclass="is-invalid">
+                <option th:each="v : ${leadTypes}" th:value="${v}" th:text="${v}">VALUE</option>
+            </select>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('leadType')}" th:errors="*{leadType}">Error</div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="category">Support category</label>
+            <select class="form-select" th:field="*{category}" th:errorclass="is-invalid">
+                <option value="">None</option>
+                <option th:each="v : ${categories}" th:value="${v}" th:text="${v}">VALUE</option>
+            </select>
+            <div class="form-text">Only saved for SUPPORT leads.</div>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('category')}" th:errors="*{category}">Error</div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="priority">Priority</label>
+            <select class="form-select" th:field="*{priority}" th:errorclass="is-invalid">
+                <option th:each="v : ${priorities}" th:value="${v}" th:text="${v}">VALUE</option>
+            </select>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('priority')}" th:errors="*{priority}">Error</div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="summary">Summary</label>
+            <textarea class="form-control" rows="5" maxlength="1000" th:field="*{summary}" th:errorclass="is-invalid"></textarea>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('summary')}" th:errors="*{summary}">Error</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a th:href="@{/ui/leads/{id}(id=${leadId})}" class="btn btn-link">Cancel</a>
+    </form>
+</main>
+</body>
+</html>

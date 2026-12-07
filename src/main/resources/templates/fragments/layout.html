@@ -19,6 +19,19 @@
     </div>
 </nav>
 
+<!-- Success and warning messages set as flash attributes before a redirect. -->
+<div th:fragment="flash">
+    <div th:if="${success}" class="alert alert-success" role="alert" th:text="${success}">Saved</div>
+    <div th:if="${warning}" class="alert alert-warning" role="alert" th:text="${warning}">Warning</div>
+</div>
+
+<!-- Hidden fields that carry the list's filters, sort and page size through a POST. -->
+<th:block th:fragment="listState(size, sortProperty, sortDirection)">
+    <input type="hidden" name="size" th:value="${size}">
+    <input type="hidden" name="sort" th:value="${sortProperty + ',' + sortDirection}">
+    <input th:each="entry : ${filterParams}" type="hidden" th:name="${entry.key}" th:value="${entry.value}">
+</th:block>
+
 <!-- Clickable column header. Clicking the active column flips its direction; other columns start ascending.
      Links drop the page number, so a sort change returns to the first page.
      Active list filters (model attribute filterParams, a Map, may be absent) are kept in the links. -->
