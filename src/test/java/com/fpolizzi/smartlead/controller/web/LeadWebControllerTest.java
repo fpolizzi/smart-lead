@@ -1,5 +1,6 @@
 package com.fpolizzi.smartlead.controller.web;
 
+import com.fpolizzi.smartlead.dto.LeadFilter;
 import com.fpolizzi.smartlead.entity.Comment;
 import com.fpolizzi.smartlead.entity.Ticket;
 import com.fpolizzi.smartlead.entity.enums.LeadType;
@@ -30,7 +31,7 @@ class LeadWebControllerTest {
     void listRendersPagedLeads() throws Exception {
         TicketService tickets = mock(TicketService.class);
         Ticket ticket = ticket(42L, comment(7L));
-        when(tickets.findAll(any())).thenReturn(
+        when(tickets.search(any(), any())).thenReturn(
             new PageImpl<>(List.of(ticket), PageRequest.of(0, 20), 1));
 
         mvc(tickets).perform(get("/ui/leads"))
@@ -64,7 +65,7 @@ class LeadWebControllerTest {
     @Test
     void sortByTitleAscendingIsPassedToService() throws Exception {
         TicketService tickets = mock(TicketService.class);
-        when(tickets.findAll(any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        when(tickets.search(any(), any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         mvc(tickets).perform(get("/ui/leads").param("sort", "title,asc"))
             .andExpect(status().isOk())
@@ -78,7 +79,7 @@ class LeadWebControllerTest {
     @Test
     void unknownSortColumnFallsBackToCreatedAtDescending() throws Exception {
         TicketService tickets = mock(TicketService.class);
-        when(tickets.findAll(any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        when(tickets.search(any(), any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         mvc(tickets).perform(get("/ui/leads").param("sort", "bogus,asc"))
             .andExpect(status().isOk())
@@ -91,7 +92,7 @@ class LeadWebControllerTest {
     @Test
     void defaultSortIsCreatedAtDescending() throws Exception {
         TicketService tickets = mock(TicketService.class);
-        when(tickets.findAll(any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        when(tickets.search(any(), any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         mvc(tickets).perform(get("/ui/leads"))
             .andExpect(status().isOk())
@@ -99,9 +100,43 @@ class LeadWebControllerTest {
             .andExpect(model().attribute("sortDirection", "desc"));
     }
 
+    @Test
+    void filterParametersAreBoundAndPassedToService() throws Exception {
+        TicketService tickets = mock(TicketService.class);
+        when(tickets.search(any(), any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+        mvc(tickets).perform(get("/ui/leads")
+                .param("q", "  demo ").param("priority", "HIGH").param("leadType", "SUPPORT")
+                .param("createdFrom", "2026-01-02"))
+            .andExpect(status().isOk())
+            .andExpect(model().attribute("filtered", true));
+
+        ArgumentCaptor<LeadFilter> captor = ArgumentCaptor.forClass(LeadFilter.class);
+        verify(tickets).search(captor.capture(), any());
+        LeadFilter filter = captor.getValue();
+        assertThat(filter.q()).isEqualTo("demo");
+        assertThat(filter.priority()).isEqualTo(Priority.HIGH);
+        assertThat(filter.leadType()).isEqualTo(LeadType.SUPPORT);
+        assertThat(filter.createdFrom()).hasToString("2026-01-02");
+    }
+
+    @Test
+    void invalidFilterValuesAreIgnored() throws Exception {
+        TicketService tickets = mock(TicketService.class);
+        when(tickets.search(any(), any())).thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+        mvc(tickets).perform(get("/ui/leads").param("priority", "NOPE").param("createdTo", "not-a-date"))
+            .andExpect(status().isOk())
+            .andExpect(model().attribute("filtered", false));
+
+        ArgumentCaptor<LeadFilter> captor = ArgumentCaptor.forClass(LeadFilter.class);
+        verify(tickets).search(captor.capture(), any());
+        assertThat(captor.getValue().isEmpty()).isTrue();
+    }
+
     private static Pageable sentPageable(TicketService tickets) {
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(tickets).findAll(captor.capture());
+        verify(tickets).search(any(), captor.capture());
         return captor.getValue();
     }
 

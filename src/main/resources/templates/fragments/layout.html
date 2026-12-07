@@ -20,12 +20,14 @@
 </nav>
 
 <!-- Clickable column header. Clicking the active column flips its direction; other columns start ascending.
-     Links drop the page number, so a sort change returns to the first page. -->
+     Links drop the page number, so a sort change returns to the first page.
+     Active list filters (model attribute filterParams, a Map, may be absent) are kept in the links. -->
 <th th:fragment="sortHeader(label, property, basePath, sortProperty, sortDirection, size)"
     scope="col"
+    th:with="extra=${filterParams != null} ? ${filterParams} : ${T(java.util.Map).of()}"
     th:attr="aria-sort=${property == sortProperty} ? (${sortDirection == 'asc'} ? 'ascending' : 'descending') : 'none'">
     <a class="text-decoration-none text-reset text-nowrap"
-       th:href="@{${basePath}(sort=${property + ',' + ((property == sortProperty and sortDirection == 'asc') ? 'desc' : 'asc')}, size=${size})}">
+       th:href="@{${basePath}(sort=${property + ',' + ((property == sortProperty and sortDirection == 'asc') ? 'desc' : 'asc')}, size=${size}, ${extra})}">
         <span th:text="${label}">Label</span>
         <span th:if="${property == sortProperty}" th:text="${sortDirection == 'asc'} ? '▲' : '▼'">▲</span>
     </a>
@@ -33,22 +35,23 @@
 
 <!-- Page links for a Spring Data Page. Each link keeps the current sort and page size.
      basePath is the list URL, e.g. /ui/leads. -->
-<div th:fragment="pagination(page, basePath, sortProperty, sortDirection)">
+<div th:fragment="pagination(page, basePath, sortProperty, sortDirection)"
+     th:with="extra=${filterParams != null} ? ${filterParams} : ${T(java.util.Map).of()}">
     <nav th:if="${page.totalPages > 1}" aria-label="Pages">
         <ul class="pagination justify-content-center">
             <li class="page-item" th:classappend="${page.hasPrevious()} ? '' : 'disabled'">
                 <a class="page-link"
-                   th:href="@{${basePath}(page=${page.number - 1}, size=${page.size}, sort=${sortProperty + ',' + sortDirection})}">Previous</a>
+                   th:href="@{${basePath}(page=${page.number - 1}, size=${page.size}, sort=${sortProperty + ',' + sortDirection}, ${extra})}">Previous</a>
             </li>
             <li class="page-item" th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
                 th:classappend="${i == page.number} ? 'active'">
                 <a class="page-link"
-                   th:href="@{${basePath}(page=${i}, size=${page.size}, sort=${sortProperty + ',' + sortDirection})}"
+                   th:href="@{${basePath}(page=${i}, size=${page.size}, sort=${sortProperty + ',' + sortDirection}, ${extra})}"
                    th:text="${i + 1}">1</a>
             </li>
             <li class="page-item" th:classappend="${page.hasNext()} ? '' : 'disabled'">
                 <a class="page-link"
-                   th:href="@{${basePath}(page=${page.number + 1}, size=${page.size}, sort=${sortProperty + ',' + sortDirection})}">Next</a>
+                   th:href="@{${basePath}(page=${page.number + 1}, size=${page.size}, sort=${sortProperty + ',' + sortDirection}, ${extra})}">Next</a>
             </li>
         </ul>
     </nav>
