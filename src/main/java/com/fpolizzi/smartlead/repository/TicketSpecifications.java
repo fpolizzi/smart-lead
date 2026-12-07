@@ -16,7 +16,7 @@ public final class TicketSpecifications {
 
     public static Specification<Ticket> from(LeadFilter filter) {
         return Specification.allOf(
-                text(filter.q()),
+                text(filter.searchString()),
                 (root, query, cb) -> filter.leadType() == null ? null : cb.equal(root.get("leadType"), filter.leadType()),
                 (root, query, cb) -> filter.priority() == null ? null : cb.equal(root.get("priority"), filter.priority()),
                 (root, query, cb) -> filter.category() == null ? null : cb.equal(root.get("category"), filter.category()),

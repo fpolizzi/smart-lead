@@ -4,6 +4,9 @@ import com.fpolizzi.smartlead.dto.LeadAnalysisResponse;
 import com.fpolizzi.smartlead.dto.LeadFilter;
 import com.fpolizzi.smartlead.entity.Comment;
 import com.fpolizzi.smartlead.entity.Ticket;
+import com.fpolizzi.smartlead.entity.enums.Category;
+import com.fpolizzi.smartlead.entity.enums.LeadType;
+import com.fpolizzi.smartlead.entity.enums.Priority;
 import com.fpolizzi.smartlead.exception.LeadNotFoundException;
 import com.fpolizzi.smartlead.repository.TicketRepository;
 import com.fpolizzi.smartlead.repository.TicketSpecifications;
@@ -13,6 +16,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 public class TicketService {
@@ -54,5 +59,31 @@ public class TicketService {
             log.warn("Lead id={} not found", leadId);
             return new LeadNotFoundException(leadId);
         });
+    }
+
+    /** The category is dropped for non-support leads, which Ticket does not allow to have one. */
+    @Transactional
+    public Ticket update(Long leadId, String title, LeadType leadType, Category category,
+                         Priority priority, String summary) {
+        Ticket ticket = getById(leadId);
+        ticket.setTitle(title);
+        ticket.setLeadType(leadType);
+        ticket.setCategory(leadType == LeadType.SUPPORT ? category : null);
+        ticket.setPriority(priority);
+        ticket.setSummary(summary);
+        log.debug("Updated lead id={}", leadId);
+        return ticket;
+    }
+
+    /**
+     * Deletes the leads that exist among the given ids and returns how many that was.
+     * Their source messages are kept.
+     */
+    @Transactional
+    public int delete(List<Long> leadIds) {
+        List<Ticket> tickets = ticketRepository.findAllById(leadIds);
+        ticketRepository.deleteAll(tickets);
+        log.info("Deleted {} lead(s)", tickets.size());
+        return tickets.size();
     }
 }

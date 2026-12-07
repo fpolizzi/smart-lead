@@ -14,7 +14,7 @@ import java.util.Map;
  * The text is trimmed and capped, and blank text is treated as absent.
  */
 public record LeadFilter(
-        String q,
+        String searchString,
         LeadType leadType,
         Priority priority,
         Category category,
@@ -24,7 +24,7 @@ public record LeadFilter(
     public static final int MAX_QUERY_LENGTH = 100;
 
     public LeadFilter {
-        q = normalize(q);
+        searchString = normalize(searchString);
     }
 
     public static LeadFilter empty() {
@@ -32,14 +32,14 @@ public record LeadFilter(
     }
 
     public boolean isEmpty() {
-        return q == null && leadType == null && priority == null && category == null
+        return searchString == null && leadType == null && priority == null && category == null
                 && createdFrom == null && createdTo == null;
     }
 
     /** The active filters as request parameters, so links can keep them. Inactive filters are left out. */
     public Map<String, Object> toParams() {
         Map<String, Object> params = new LinkedHashMap<>();
-        if (q != null) params.put("q", q);
+        if (searchString != null) params.put("searchString", searchString);
         if (leadType != null) params.put("leadType", leadType);
         if (priority != null) params.put("priority", priority);
         if (category != null) params.put("category", category);
