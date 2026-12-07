@@ -1,10 +1,12 @@
 package com.fpolizzi.smartlead.service;
 
 import com.fpolizzi.smartlead.dto.LeadAnalysisResponse;
+import com.fpolizzi.smartlead.dto.LeadFilter;
 import com.fpolizzi.smartlead.entity.Comment;
 import com.fpolizzi.smartlead.entity.Ticket;
 import com.fpolizzi.smartlead.exception.LeadNotFoundException;
 import com.fpolizzi.smartlead.repository.TicketRepository;
+import com.fpolizzi.smartlead.repository.TicketSpecifications;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -36,6 +38,13 @@ public class TicketService {
     public Page<Ticket> findAll(Pageable pageable) {
         log.debug("Listing leads: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
         return ticketRepository.findAll(pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Ticket> search(LeadFilter filter, Pageable pageable) {
+        log.debug("Searching leads: page={}, size={}, filtered={}",
+                pageable.getPageNumber(), pageable.getPageSize(), !filter.isEmpty());
+        return ticketRepository.findAll(TicketSpecifications.from(filter), pageable);
     }
 
     @Transactional(readOnly = true)
