@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Users')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container">
+    <h1 class="h3 mb-3">Users</h1>
+
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div sec:authorize="hasRole('DEMO')" class="alert alert-info">
+        These are sandbox accounts in the demo database. Changes here are safe, and these accounts cannot log in.
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th scope="col">Username</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">New password</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="user : ${users}">
+                <td th:text="${user.username}">name</td>
+                <td>
+                    <form method="post" th:action="@{/ui/admin/users/{id}/role(id=${user.id})}" class="d-flex gap-2">
+                        <select name="role" class="form-select form-select-sm w-auto" th:aria-label="${'Role of ' + user.username}">
+                            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == user.role}">USER</option>
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Save</button>
+                    </form>
+                </td>
+                <td>
+                    <form method="post" th:action="@{/ui/admin/users/{id}/enabled(id=${user.id})}" class="d-flex gap-2 align-items-center">
+                        <span class="badge" th:classappend="${user.enabled} ? 'text-bg-success' : 'text-bg-secondary'"
+                              th:text="${user.enabled} ? 'Enabled' : 'Disabled'">Enabled</span>
+                        <input type="hidden" name="enabled" th:value="${!user.enabled}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" th:text="${user.enabled} ? 'Disable' : 'Enable'">Disable</button>
+                    </form>
+                </td>
+                <td>
+                    <form method="post" th:action="@{/ui/admin/users/{id}/password(id=${user.id})}" class="d-flex gap-2">
+                        <div class="input-group input-group-sm">
+                            <input type="password" name="password" class="form-control" minlength="8" maxlength="72"
+                                   autocomplete="new-password" required th:aria-label="${'New password for ' + user.username}">
+                            <button type="button" class="btn btn-outline-secondary" data-password-toggle aria-label="Show password">Show</button>
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Set</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="h5 mt-4">New account</h2>
+    <form method="post" th:action="@{/ui/admin/users}" th:object="${userForm}" class="row g-2 align-items-start" novalidate>
+        <div class="col-md-3">
+            <input type="text" class="form-control" th:field="*{username}" th:errorclass="is-invalid"
+                   placeholder="Username" aria-label="Username" autocomplete="off">
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">Error</div>
+        </div>
+        <div class="col-md-3">
+            <div class="input-group">
+                <input type="password" id="password" name="password" class="form-control" placeholder="Password (8+ characters)"
+                       aria-label="Password" autocomplete="new-password"
+                       th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
+                <button type="button" class="btn btn-outline-secondary" data-password-toggle aria-label="Show password">Show</button>
+            </div>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Error</div>
+        </div>
+        <div class="col-md-2">
+            <select class="form-select" th:field="*{role}" aria-label="Role">
+                <option th:each="r : ${roles}" th:value="${r}" th:text="${r}">USER</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary">Create</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

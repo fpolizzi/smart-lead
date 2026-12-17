@@ -14,8 +14,11 @@ public class AiService {
     private static final Logger log = LoggerFactory.getLogger(AiService.class);
     private final List<AiProvider> providers;
 
-    public AiService(List<AiProvider> providers) {
+    private final DemoAiQuota demoQuota;
+
+    public AiService(List<AiProvider> providers, DemoAiQuota demoQuota) {
         this.providers = providers;
+        this.demoQuota = demoQuota;
     }
 
     /**
@@ -27,6 +30,7 @@ public class AiService {
      * @throws AiUnavailableException if all providers fail
      */
     public String generateText(String prompt) {
+        demoQuota.consume();
         for (AiProvider provider : providers) {
             try {
                 String result = provider.generateText(prompt);

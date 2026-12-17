@@ -47,6 +47,11 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
+    @ExceptionHandler(MessageNotFoundException.class)
+    public ProblemDetail handleMessageNotFound(MessageNotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     public ProblemDetail handleNoResource(NoResourceFoundException e) {
         return problem(HttpStatus.NOT_FOUND, "Resource not found");
@@ -61,6 +66,11 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleAiUnavailable(AiUnavailableException e) {
         log.warn("AI providers unavailable", e);
         return problem(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
+    @ExceptionHandler(DemoAiLimitException.class)
+    public ProblemDetail handleDemoAiLimit(DemoAiLimitException e) {
+        return problem(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
     }
 
     @ExceptionHandler(AiResponseParseException.class)

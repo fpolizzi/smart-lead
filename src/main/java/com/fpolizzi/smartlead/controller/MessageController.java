@@ -27,6 +27,8 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -74,8 +76,20 @@ public class MessageController {
         return response.body(MessageIntakeResponse.from(result));
     }
 
+    @Operation(summary = "Edit a message",
+            description = "Replaces the text and sender email. Users can edit their own messages only. "
+                    + "The message is not analysed again.")
+    @ApiResponse(responseCode = "200", description = "The updated message")
+    @ApiResponse(responseCode = "400", description = "Validation failed or the body is unreadable", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "No message with this id that you may edit", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @PutMapping("/{messageId}")
+    public MessageResponse update(@PathVariable Long messageId, @Valid @RequestBody InboundMessageRequest request) {
+        log.debug("PUT /messages/{}", messageId);
+        return MessageResponse.from(commentService.update(messageId, request.senderEmail(), request.message()));
+    }
+
     @Operation(summary = "List messages",
-            description = "Paged list of messages. Default: page 0, size 20, sorted by createdAt descending. Maximum page size is 25.")
+            description = "Paged list of messages; users see their own only. Default: page 0, size 20, sorted by createdAt descending. Maximum page size is 25.")
     @ApiResponse(responseCode = "200", description = "Page of messages")
     @ApiResponse(responseCode = "400", description = "Invalid paging or sorting parameter", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @GetMapping

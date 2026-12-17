@@ -60,7 +60,7 @@ class AiServiceTest {
         when(second.generateText("test")).thenThrow(new AiProviderException("Second failed"));
         when(third.generateText("test")).thenReturn("Third answer");
 
-        assertEquals("Third answer", new AiService(List.of(first, second, third)).generateText("test"));
+        assertEquals("Third answer", new AiService(List.of(first, second, third), new DemoAiQuota(1)).generateText("test"));
         var order = inOrder(first, second, third);
         order.verify(first).generateText("test");
         order.verify(second).generateText("test");
@@ -75,7 +75,7 @@ class AiServiceTest {
         when(first.generateText("test")).thenReturn("First answer");
         when(first.getName()).thenReturn("First");
 
-        AiService service = new AiService(List.of(first, second, third));
+        AiService service = new AiService(List.of(first, second, third), new DemoAiQuota(1));
         String result = service.generateText("test");
 
         assertEquals("First answer", result);
@@ -94,7 +94,7 @@ class AiServiceTest {
         when(second.generateText("test")).thenReturn("Second answer");
         when(second.getName()).thenReturn("Second");
 
-        AiService service = new AiService(List.of(first, second, third));
+        AiService service = new AiService(List.of(first, second, third), new DemoAiQuota(1));
         String result = service.generateText("test");
 
         assertEquals("Second answer", result);
@@ -112,7 +112,7 @@ class AiServiceTest {
         when(second.generateText("test")).thenReturn("Second answer");
         when(second.getName()).thenReturn("Second");
 
-        AiService service = new AiService(List.of(first, second));
+        AiService service = new AiService(List.of(first, second), new DemoAiQuota(1));
         String result = service.generateText("test");
 
         assertEquals("Second answer", result);
@@ -129,7 +129,7 @@ class AiServiceTest {
         when(second.getName()).thenReturn("Second");
         when(third.generateText("test")).thenThrow(new AiProviderException("Third failed"));
 
-        AiService service = new AiService(List.of(first, second, third));
+        AiService service = new AiService(List.of(first, second, third), new DemoAiQuota(1));
 
         assertThrows(AiUnavailableException.class, () -> service.generateText("test"));
         verify(third).generateText("test");

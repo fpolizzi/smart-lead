@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container" style="max-width: 800px;">
+<main class="container page-lead">
     <h1 class="h3 mb-3" th:text="${'Edit lead #' + leadId}">Edit lead</h1>
 
     <form method="post" th:action="@{/ui/leads/{id}/edit(id=${leadId})}" th:object="${leadForm}" novalidate>

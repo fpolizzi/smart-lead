@@ -22,7 +22,10 @@ class RequiredProdSettingsCheckTest {
         MockEnvironment environment = prodWith(
                 "DB_URL", "jdbc:postgresql://localhost:5432/smartlead",
                 "DB_USERNAME", "smartlead",
-                "DB_PASSWORD", "secret");
+                "DB_PASSWORD", "secret",
+                "DEMO_DB_URL", "jdbc:postgresql://localhost:5432/smartlead_demo",
+                "DEMO_DB_USERNAME", "smartlead",
+                "DEMO_DB_PASSWORD", "secret");
 
         assertThatCode(() -> RequiredProdSettingsCheck.check(environment)).doesNotThrowAnyException();
     }
@@ -47,6 +50,20 @@ class RequiredProdSettingsCheckTest {
 
         assertThatThrownBy(() -> RequiredProdSettingsCheck.check(environment))
                 .hasMessageContaining("DB_URL");
+    }
+
+    @Test
+    void refusesDemoDatabaseThatIsTheProductionDatabase() {
+        MockEnvironment environment = prodWith(
+                "DB_URL", "jdbc:postgresql://localhost:5432/smartlead",
+                "DB_USERNAME", "smartlead",
+                "DB_PASSWORD", "secret",
+                "DEMO_DB_URL", "jdbc:postgresql://localhost:5432/smartlead",
+                "DEMO_DB_USERNAME", "smartlead",
+                "DEMO_DB_PASSWORD", "secret");
+
+        assertThatThrownBy(() -> RequiredProdSettingsCheck.check(environment))
+                .hasMessageContaining("DEMO_DB_URL must point to a different database");
     }
 
     @Test

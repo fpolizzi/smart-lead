@@ -1,0 +1,14 @@
+.page-login { max-width: 420px; }
+.page-form { max-width: 720px; }
+.page-lead { max-width: 800px; }
+.pre-wrap { white-space: pre-wrap; }
+
+.lead-table { table-layout: fixed; min-width: 56rem; }
+.lead-table col:nth-child(1) { width: 4%; }
+.lead-table col:nth-child(2) { width: 5%; }
+.lead-table col:nth-child(3) { width: 21%; }
+.lead-table col:nth-child(4) { width: 14%; }
+.lead-table col:nth-child(5) { width: 12%; }
+.lead-table col:nth-child(6) { width: 11%; }
+.lead-table col:nth-child(7) { width: 18%; }
+.lead-table col:nth-child(8) { width: 15%; }

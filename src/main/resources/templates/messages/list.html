@@ -7,7 +7,7 @@
 <main class="container">
     <h1 class="h3 mb-3">Messages</h1>
 
-    <div th:if="${warning}" class="alert alert-warning" role="alert" th:text="${warning}">Warning</div>
+    <div th:replace="~{fragments/layout :: flash}"></div>
 
     <div th:if="${messages.empty}" class="text-center text-muted py-5">
         No messages yet. <a th:href="@{/ui/messages/new}">Send the first one.</a>
@@ -21,6 +21,7 @@
                 <th th:replace="~{fragments/layout :: sortHeader('From', 'senderEmail', '/ui/messages', ${sortProperty}, ${sortDirection}, ${messages.size})}"></th>
                 <th th:replace="~{fragments/layout :: sortHeader('Message', 'content', '/ui/messages', ${sortProperty}, ${sortDirection}, ${messages.size})}"></th>
                 <th th:replace="~{fragments/layout :: sortHeader('Received', 'createdAt', '/ui/messages', ${sortProperty}, ${sortDirection}, ${messages.size})}"></th>
+                <th scope="col"></th>
             </tr>
             </thead>
             <tbody>
@@ -29,6 +30,9 @@
                 <td th:text="${message.senderEmail ?: 'Not provided'}">email</td>
                 <td class="text-break" th:text="${message.content}">content</td>
                 <td class="text-nowrap" th:text="${#temporals.format(message.createdAt, 'yyyy-MM-dd HH:mm')}">date</td>
+                <td>
+                    <a th:href="@{/ui/messages/{id}/edit(id=${message.id})}" class="btn btn-outline-primary btn-sm">Edit</a>
+                </td>
             </tr>
             </tbody>
         </table>

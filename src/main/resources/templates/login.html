@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Log in')}"></head>
+<body>
+
+<main class="container py-5 page-login">
+    <h1 class="h3 mb-3">Smart Lead</h1>
+
+    <div th:if="${param.error}" class="alert alert-danger" role="alert">Wrong username or password, or the account is disabled.</div>
+    <div th:if="${param.blocked}" class="alert alert-danger" role="alert">Too many failed logins. Please try again later.</div>
+    <div th:if="${param.logout}" class="alert alert-success" role="alert">You are logged out.</div>
+    <div th:if="${param.expired}" class="alert alert-warning" role="alert">Your session ended. Please log in again.</div>
+
+    <form method="post" th:action="@{/login}">
+        <div class="mb-3">
+            <label for="username" class="form-label">Username</label>
+            <input type="text" id="username" name="username" class="form-control" autocomplete="username" required autofocus>
+        </div>
+        <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <div class="input-group">
+                <input type="password" id="password" name="password" class="form-control" autocomplete="current-password" required>
+                <button type="button" class="btn btn-outline-secondary" data-password-toggle aria-label="Show password">Show</button>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Log in</button>
+    </form>
+</main>
+</body>
+</html>

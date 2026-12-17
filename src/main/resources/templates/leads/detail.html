@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head(${lead.title})}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container" style="max-width: 800px;">
-    <a class="btn btn-link px-0 mb-2" th:href="@{/ui/leads}">&larr; All leads</a>
+<main class="container page-lead">
+    <a class="btn btn-link px-0 mb-2" sec:authorize="hasAnyRole('ADMIN','DEMO')" th:href="@{/ui/leads}">&larr; All leads</a>
+    <a class="btn btn-link px-0 mb-2" sec:authorize="hasRole('USER')" th:href="@{/ui/messages}">&larr; My messages</a>
 
     <div th:replace="~{fragments/layout :: flash}"></div>
 
@@ -40,10 +41,10 @@
         </div>
     </div>
 
-    <div class="d-flex gap-2 mt-3">
+    <div class="d-flex gap-2 mt-3" sec:authorize="hasAnyRole('ADMIN','DEMO')">
         <a th:href="@{/ui/leads/{id}/edit(id=${lead.id})}" class="btn btn-primary">Edit</a>
         <form method="post" th:action="@{/ui/leads/delete}"
-              onsubmit="return confirm('Delete this lead? This cannot be undone.')">
+              data-confirm="Delete this lead? This cannot be undone.">
             <input type="hidden" name="ids" th:value="${lead.id}">
             <button type="submit" class="btn btn-outline-danger">Delete</button>
         </form>

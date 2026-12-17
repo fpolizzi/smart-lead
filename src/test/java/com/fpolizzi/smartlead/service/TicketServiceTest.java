@@ -8,9 +8,12 @@ import com.fpolizzi.smartlead.entity.enums.LeadType;
 import com.fpolizzi.smartlead.entity.enums.Priority;
 import com.fpolizzi.smartlead.exception.LeadNotFoundException;
 import com.fpolizzi.smartlead.repository.TicketRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Optional;
@@ -56,8 +59,14 @@ class TicketServiceTest {
         assertThat(page.getContent()).containsExactly(ticket);
     }
 
+    @AfterEach
+    void logOut() {
+        SecurityContextHolder.clearContext();
+    }
+
     @Test
     void updateDropsCategoryForNonSupportLeads() {
+        logIn("admin", "ROLE_ADMIN");
         Ticket ticket = new Ticket("Double charge", LeadType.SUPPORT, Category.BILLING, Priority.HIGH,
             "Customer charged twice.", new Comment("bob@example.com", "I was charged twice."));
         when(repository.findById(5L)).thenReturn(Optional.of(ticket));
@@ -83,11 +92,29 @@ class TicketServiceTest {
 
     @Test
     void getByIdReturnsTicket() {
+        logIn("admin", "ROLE_ADMIN");
         Ticket ticket = new Ticket("Demo", LeadType.DEMO_REQUEST, null, Priority.MEDIUM, "Demo",
             new Comment("carol@example.com", "Demo please"));
         when(repository.findById(5L)).thenReturn(Optional.of(ticket));
 
         assertThat(service.getById(5L)).isSameAs(ticket);
+    }
+
+    @Test
+    void usersCanReadOnlyLeadsFromTheirOwnMessages() {
+        Ticket ticket = new Ticket("Demo", LeadType.DEMO_REQUEST, null, Priority.MEDIUM, "Demo",
+            new Comment("carol@example.com", "Demo please", "carol"));
+        when(repository.findById(5L)).thenReturn(Optional.of(ticket));
+
+        logIn("carol", "ROLE_USER");
+        assertThat(service.getById(5L)).isSameAs(ticket);
+
+        logIn("dave", "ROLE_USER");
+        assertThatThrownBy(() -> service.getById(5L)).isInstanceOf(LeadNotFoundException.class);
+    }
+
+    private static void logIn(String username, String role) {
+        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(username, "n/a", role));
     }
 
     @Test
