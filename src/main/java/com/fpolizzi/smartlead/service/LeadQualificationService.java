@@ -49,8 +49,8 @@ public class LeadQualificationService {
 
         try {
             LeadAnalysisResponse analysis = objectMapper.readValue(cleanedJson, LeadAnalysisResponse.class);
-            log.debug("Qualification parsed: isLead={}, type={}, urgency={}, supportCategory={}",
-                    analysis.isLead(), analysis.type(), analysis.urgency(), analysis.supportCategory());
+            log.debug("Qualification parsed: isLead={}, type={}, urgency={}, category={}",
+                    analysis.isLead(), analysis.type(), analysis.urgency(), analysis.category());
             return analysis;
         } catch (JacksonException e) {
             // Jackson's message can quote the AI output (and so the customer's text): keep it out of WARN logs.

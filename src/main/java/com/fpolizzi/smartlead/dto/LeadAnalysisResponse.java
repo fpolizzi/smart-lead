@@ -9,5 +9,5 @@ public record LeadAnalysisResponse(
     @Schema(description = "Lead type as classified by the AI") String type,
     @Schema(description = "Urgency as classified by the AI") String urgency,
     @Schema(description = "One-sentence summary") String summary,
-    @Schema(description = "Support category as classified by the AI") String supportCategory
+    @Schema(description = "Category within the lead type, as classified by the AI") String category
 ) {}

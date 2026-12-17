@@ -32,7 +32,7 @@ public class Ticket {
     @Enumerated(EnumType.STRING)
     private LeadType leadType;
 
-    /** Support subcategory; only set when leadType is SUPPORT. */
+    /** Must belong to the lead type. Null for leads that were never given one. */
     @Enumerated(EnumType.STRING)
     private Category category;
 
@@ -123,9 +123,9 @@ public class Ticket {
         return createdAt;
     }
 
-    @AssertTrue(message = "category is only allowed for support leads")
+    @AssertTrue(message = "category does not fit the lead type")
     @JsonIgnore
     public boolean isCategoryValid() {
-        return category == null || leadType == LeadType.SUPPORT;
+        return category == null || category.appliesTo(leadType);
     }
 }

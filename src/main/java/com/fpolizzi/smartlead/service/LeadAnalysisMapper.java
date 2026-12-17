@@ -35,7 +35,7 @@ public class LeadAnalysisMapper {
         return new Ticket(
                 truncate(title, TITLE_MAX_LENGTH),
                 leadType,
-                toCategory(leadType, analysis.supportCategory()),
+                toCategory(leadType, analysis.category()),
                 toPriority(analysis.urgency()),
                 truncate(summary, SUMMARY_MAX_LENGTH),
                 comment
@@ -52,15 +52,10 @@ public class LeadAnalysisMapper {
         return parseEnum(urgency, Priority.class, Priority.LOW);
     }
 
-    /**
-     * Support subcategory. Only meaningful for SUPPORT leads; every other lead type gets null.
-     * Unknown or missing values for a SUPPORT lead fall back to Category.OTHER.
-     */
-    public Category toCategory(LeadType leadType, String supportCategory) {
-        if (leadType != LeadType.SUPPORT) {
-            return null;
-        }
-        return parseEnum(supportCategory, Category.class, Category.OTHER);
+    /** Unknown or missing values, and values of another lead type, fall back to Category.OTHER. */
+    public Category toCategory(LeadType leadType, String category) {
+        Category parsed = parseEnum(category, Category.class, Category.OTHER);
+        return parsed.appliesTo(leadType) ? parsed : Category.OTHER;
     }
 
     /** Returns the trimmed model text, or the fallback when the text is null or blank. */
