@@ -45,10 +45,11 @@ class FlywayBaselineTest {
         // V1 is recorded as the baseline (not executed), and the later migrations run on top of it.
         var history = jdbc.queryForList(
                 "SELECT version, type, success FROM flyway_schema_history ORDER BY installed_rank");
-        assertThat(history).hasSize(3);
+        assertThat(history).hasSize(4);
         assertThat(history.get(0)).containsEntry("version", "1").containsEntry("type", "BASELINE");
         assertThat(history.get(1)).containsEntry("version", "2").containsEntry("success", true);
         assertThat(history.get(2)).containsEntry("version", "3").containsEntry("success", true);
+        assertThat(history.get(3)).containsEntry("version", "4").containsEntry("success", true);
 
         Integer createdAtIndexes = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM pg_indexes WHERE indexname IN ('comment_created_at_idx', 'ticket_created_at_idx')",
