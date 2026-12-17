@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -31,12 +32,20 @@ class PostgresMigrationTest {
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
 
+    @Container
+    static final PostgreSQLContainer TEST_POSTGRES = new PostgreSQLContainer("postgres:18");
+
     /** The prod profile reads its connection from these placeholders; point them at the container. */
     @DynamicPropertySource
     static void postgresProperties(DynamicPropertyRegistry registry) {
         registry.add("DB_URL", POSTGRES::getJdbcUrl);
         registry.add("DB_USERNAME", POSTGRES::getUsername);
         registry.add("DB_PASSWORD", POSTGRES::getPassword);
+        registry.add("DEMO_DB_URL", TEST_POSTGRES::getJdbcUrl);
+        registry.add("DEMO_DB_USERNAME", TEST_POSTGRES::getUsername);
+        registry.add("DEMO_DB_PASSWORD", TEST_POSTGRES::getPassword);
+        registry.add("APP_ADMIN_USERNAME", () -> "admin");
+        registry.add("APP_ADMIN_PASSWORD", () -> "migration-test-password");
     }
 
     @Autowired
@@ -59,7 +68,21 @@ class PostgresMigrationTest {
 
         Integer appliedMigrations = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE", Integer.class);
-        assertThat(appliedMigrations).isEqualTo(2);
+        assertThat(appliedMigrations).isEqualTo(3);
+    }
+
+    @Test
+    void testDatabaseIsMigratedAndSeededButProductionIsNot() {
+        JdbcTemplate testDatabase = new JdbcTemplate(new DriverManagerDataSource(
+                TEST_POSTGRES.getJdbcUrl(), TEST_POSTGRES.getUsername(), TEST_POSTGRES.getPassword()));
+
+        assertThat(testDatabase.queryForObject("SELECT COUNT(*) FROM comment", Integer.class)).isEqualTo(100);
+        assertThat(testDatabase.queryForList(
+                "SELECT priority || ' ' || COUNT(*) FROM ticket GROUP BY priority ORDER BY priority", String.class))
+                .containsExactly("HIGH 25", "LOW 25", "MEDIUM 25");
+        // Every seeded sender uses the reserved .example domain.
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM comment WHERE sender_email LIKE '%.example'", Integer.class)).isZero();
     }
 
     /**
