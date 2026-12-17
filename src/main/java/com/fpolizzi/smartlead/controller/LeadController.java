@@ -47,10 +47,10 @@ public class LeadController {
         return new PagedModel<>(ticketService.findAll(pageable).map(LeadResponse::from));
     }
 
-    @Operation(summary = "Get a lead by id")
+    @Operation(summary = "Get a lead by id", description = "Users can read only leads opened from their own messages.")
     @ApiResponse(responseCode = "200", description = "The lead")
     @ApiResponse(responseCode = "400", description = "leadId is not a number", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "No lead with this id", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "No lead with this id that you may read", content = @Content(mediaType = OpenApiConfig.PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     @GetMapping("/{leadId}")
     public LeadResponse get(@Parameter(description = "Lead id", example = "1") @PathVariable Long leadId) {
         log.debug("GET /leads/{}", leadId);
