@@ -7,9 +7,11 @@ import com.fpolizzi.smartlead.entity.Ticket;
 import com.fpolizzi.smartlead.entity.enums.Category;
 import com.fpolizzi.smartlead.entity.enums.LeadType;
 import com.fpolizzi.smartlead.entity.enums.Priority;
+import com.fpolizzi.smartlead.entity.enums.Role;
 import com.fpolizzi.smartlead.exception.LeadNotFoundException;
 import com.fpolizzi.smartlead.repository.TicketRepository;
 import com.fpolizzi.smartlead.repository.TicketSpecifications;
+import com.fpolizzi.smartlead.security.CurrentUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -52,13 +54,25 @@ public class TicketService {
         return ticketRepository.findAll(TicketSpecifications.from(filter), pageable);
     }
 
+    /**
+     * Administrators and demo accounts can read any lead, everyone else only a lead opened from their own message.
+     * A lead the caller may not read is reported as not found, so that ids cannot be probed.
+     */
     @Transactional(readOnly = true)
     public Ticket getById(Long leadId) {
         log.debug("Fetching lead id={}", leadId);
-        return ticketRepository.findById(leadId).orElseThrow(() -> {
+        return ticketRepository.findById(leadId).filter(TicketService::isReadable).orElseThrow(() -> {
             log.warn("Lead id={} not found", leadId);
             return new LeadNotFoundException(leadId);
         });
+    }
+
+    private static boolean isReadable(Ticket ticket) {
+        if (CurrentUser.hasRole(Role.ADMIN) || CurrentUser.hasRole(Role.DEMO)) {
+            return true;
+        }
+        String owner = ticket.getComment().getOwnerUsername();
+        return owner != null && owner.equals(CurrentUser.username());
     }
 
     /** The category is dropped for non-support leads, which Ticket does not allow to have one. */

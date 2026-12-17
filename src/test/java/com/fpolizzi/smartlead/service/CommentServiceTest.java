@@ -2,7 +2,10 @@ package com.fpolizzi.smartlead.service;
 
 import com.fpolizzi.smartlead.entity.Comment;
 import com.fpolizzi.smartlead.repository.CommentRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
@@ -38,8 +41,15 @@ class CommentServiceTest {
         assertThat(saved.getContent()).isEqualTo("Anonymous message");
     }
 
+    @AfterEach
+    void logOut() {
+        SecurityContextHolder.clearContext();
+    }
+
     @Test
     void findAllDelegatesPagingToRepository() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("admin", "n/a", "ROLE_ADMIN"));
         PageRequest pageable = PageRequest.of(1, 5);
         Comment comment = new Comment("alice@example.com", "We need a demo.");
         when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(comment), pageable, 6));
