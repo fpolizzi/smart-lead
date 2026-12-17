@@ -14,7 +14,8 @@ import java.util.List;
  */
 public class RequiredProdSettingsCheck implements ApplicationListener<ApplicationEnvironmentPreparedEvent> {
 
-    static final List<String> REQUIRED_IN_PROD = List.of("DB_URL", "DB_USERNAME", "DB_PASSWORD");
+    static final List<String> REQUIRED_IN_PROD = List.of("DB_URL", "DB_USERNAME", "DB_PASSWORD",
+            "DEMO_DB_URL", "DEMO_DB_USERNAME", "DEMO_DB_PASSWORD");
 
     @Override
     public void onApplicationEvent(ApplicationEnvironmentPreparedEvent event) {
@@ -35,6 +36,10 @@ public class RequiredProdSettingsCheck implements ApplicationListener<Applicatio
             throw new IllegalStateException("Missing required setting(s) for the prod profile: "
                     + String.join(", ", missing)
                     + ". Set them as environment variables or in the git-ignored .env file.");
+        }
+        if (environment.getProperty("DEMO_DB_URL").trim().equalsIgnoreCase(environment.getProperty("DB_URL").trim())) {
+            throw new IllegalStateException("DEMO_DB_URL must point to a different database than DB_URL: "
+                    + "demo accounts change and delete whatever is in it.");
         }
     }
 }
