@@ -2,8 +2,10 @@ package com.fpolizzi.smartlead.controller.web;
 
 import com.fpolizzi.smartlead.dto.MessageIntakeResponse;
 import com.fpolizzi.smartlead.dto.MessageResponse;
+import com.fpolizzi.smartlead.entity.Comment;
 import com.fpolizzi.smartlead.exception.AiResponseParseException;
 import com.fpolizzi.smartlead.exception.AiUnavailableException;
+import com.fpolizzi.smartlead.exception.DemoAiLimitException;
 import com.fpolizzi.smartlead.service.CommentService;
 import com.fpolizzi.smartlead.service.IntakeResult;
 import com.fpolizzi.smartlead.service.LeadIntakeService;
@@ -18,6 +20,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -59,6 +62,9 @@ public class MessageWebController {
         IntakeResult result;
         try {
             result = leadIntakeService.process(form.toRequest());
+        } catch (DemoAiLimitException e) {
+            redirect.addFlashAttribute("warning", "Your message was saved, but not analysed. " + e.getMessage());
+            return "redirect:/ui/messages";
         } catch (AiUnavailableException | AiResponseParseException e) {
             // The message is stored before the AI call, so it is kept even though no lead was created.
             log.warn("POST /ui/messages: AI qualification failed, message kept without a lead: {}", e.getClass().getSimpleName());
@@ -72,6 +78,32 @@ public class MessageWebController {
                 result.analysis(),
                 result.ticket() == null ? null : result.ticket().getId()));
         return "messages/result";
+    }
+
+    @GetMapping("/{messageId}/edit")
+    public String editForm(@PathVariable Long messageId, Model model) {
+        Comment comment = commentService.getForEdit(messageId);
+        MessageForm form = new MessageForm();
+        form.setMessage(comment.getContent());
+        form.setSenderEmail(comment.getSenderEmail());
+        model.addAttribute("messageForm", form);
+        model.addAttribute("messageId", messageId);
+        return "messages/edit";
+    }
+
+    @PostMapping("/{messageId}/edit")
+    public String update(@PathVariable Long messageId,
+                         @Valid @ModelAttribute("messageForm") MessageForm form,
+                         BindingResult binding,
+                         Model model,
+                         RedirectAttributes redirect) {
+        if (binding.hasErrors()) {
+            model.addAttribute("messageId", messageId);
+            return "messages/edit";
+        }
+        commentService.update(messageId, form.getSenderEmail(), form.getMessage());
+        redirect.addFlashAttribute("success", "Message " + messageId + " saved.");
+        return "redirect:/ui/messages";
     }
 
     @GetMapping

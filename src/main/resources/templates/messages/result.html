@@ -4,13 +4,13 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container" style="max-width: 720px;">
+<main class="container page-form">
     <div class="alert alert-success" role="alert">Message received.</div>
 
     <div class="card mb-3">
         <div class="card-header">Your message</div>
         <div class="card-body">
-            <p class="mb-2 text-break" style="white-space: pre-wrap;" th:text="${intake.message.content}">message</p>
+            <p class="mb-2 text-break pre-wrap" th:text="${intake.message.content}">message</p>
             <small class="text-muted" th:text="${intake.message.senderEmail ?: 'No email provided'}">email</small>
         </div>
     </div>

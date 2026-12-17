@@ -19,22 +19,22 @@
 
     <!-- The row checkboxes attach to this form with form="leadDelete". -->
     <form id="leadDelete" method="post" th:action="@{/ui/leads/delete}" class="mb-2"
-          onsubmit="return confirm('Delete the selected leads? This cannot be undone.')">
+          data-confirm="Delete the selected leads? This cannot be undone.">
         <th:block th:replace="~{fragments/layout :: listState(${leads.size}, ${sortProperty}, ${sortDirection})}"></th:block>
         <button id="deleteSelected" type="submit" class="btn btn-outline-danger btn-sm">Delete selected</button>
     </form>
 
     <div class="table-responsive">
-        <table class="table table-hover align-middle" style="table-layout: fixed; min-width: 56rem;">
+        <table class="table table-hover align-middle lead-table">
             <colgroup>
-                <col style="width: 4%">
-                <col style="width: 5%">
-                <col style="width: 21%">
-                <col style="width: 14%">
-                <col style="width: 12%">
-                <col style="width: 11%">
-                <col style="width: 18%">
-                <col style="width: 15%">
+                <col>
+                <col>
+                <col>
+                <col>
+                <col>
+                <col>
+                <col>
+                <col>
             </colgroup>
             <thead>
             <tr>
@@ -111,7 +111,7 @@
                     <a th:href="@{/ui/leads/{id}/edit(id=${lead.id})}" class="btn btn-outline-primary btn-sm">Edit</a>
                     <!-- A separate form, so this deletes only its own row, whatever is checked. -->
                     <form method="post" th:action="@{/ui/leads/delete}" class="d-inline"
-                          onsubmit="return confirm('Delete this lead? This cannot be undone.')">
+                          data-confirm="Delete this lead? This cannot be undone.">
                         <input type="hidden" name="ids" th:value="${lead.id}">
                         <th:block th:replace="~{fragments/layout :: listState(${leads.size}, ${sortProperty}, ${sortDirection})}"></th:block>
                         <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
@@ -131,25 +131,6 @@
     <div th:replace="~{fragments/layout :: pagination(${leads}, '/ui/leads', ${sortProperty}, ${sortDirection})}"></div>
 </main>
 
-<script>
-    const selectAll = document.getElementById('selectAll');
-    const boxes = Array.from(document.querySelectorAll('.lead-select'));
-    const deleteSelected = document.getElementById('deleteSelected');
-
-    function refresh() {
-        const checked = boxes.filter(box => box.checked).length;
-        deleteSelected.disabled = checked === 0;
-        selectAll.checked = checked > 0 && checked === boxes.length;
-        selectAll.indeterminate = checked > 0 && checked < boxes.length;
-    }
-
-    selectAll.addEventListener('change', () => {
-        boxes.forEach(box => box.checked = selectAll.checked);
-        refresh();
-    });
-    boxes.forEach(box => box.addEventListener('change', refresh));
-    // Also runs when the browser restores checkboxes after Back.
-    window.addEventListener('pageshow', refresh);
-</script>
+<script th:src="@{/js/leads-list.js}" defer></script>
 </body>
 </html>

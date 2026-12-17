@@ -3,16 +3,19 @@ package com.fpolizzi.smartlead.controller.web;
 import com.fpolizzi.smartlead.dto.LeadAnalysisResponse;
 import com.fpolizzi.smartlead.entity.Comment;
 import com.fpolizzi.smartlead.entity.Ticket;
+import com.fpolizzi.smartlead.repository.TicketRepository;
 import com.fpolizzi.smartlead.service.CommentService;
 import com.fpolizzi.smartlead.service.TicketService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -25,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(username = "admin", roles = "ADMIN")
 class WebPagesRenderingTest {
 
     @Autowired
@@ -35,6 +39,9 @@ class WebPagesRenderingTest {
 
     @Autowired
     private TicketService ticketService;
+
+    @Autowired
+    private TicketRepository ticketRepository;
 
     @Test
     void newMessageFormRenders() throws Exception {
@@ -109,12 +116,13 @@ class WebPagesRenderingTest {
             .andExpect(content().string(containsString("value=\"Edit check lead\"")))
             .andExpect(content().string(containsString("Original summary")));
 
-        mvc.perform(post("/ui/leads/{id}/edit", id)
+        mvc.perform(post("/ui/leads/{id}/edit", id).with(csrf())
                 .param("title", "Edited lead").param("leadType", "PARTNERSHIP").param("category", "BUG")
                 .param("priority", "HIGH").param("summary", "Changed summary"))
             .andExpect(redirectedUrl("/ui/leads/" + id));
 
-        Ticket edited = ticketService.getById(id);
+        // Read from the repository: the mock request above cleared the logged-in user that the service checks.
+        Ticket edited = ticketRepository.findById(id).orElseThrow();
         assertThat(edited.getTitle()).isEqualTo("Edited lead");
         assertThat(edited.getCategory()).isNull();
 
@@ -123,7 +131,7 @@ class WebPagesRenderingTest {
             .andExpect(content().string(containsString("name=\"ids\"")))
             .andExpect(content().string(containsString("name=\"searchString\" value=\"Edited lead\"")));
 
-        mvc.perform(post("/ui/leads/delete").param("ids", id.toString()))
+        mvc.perform(post("/ui/leads/delete").with(csrf()).param("ids", id.toString()))
             .andExpect(status().is3xxRedirection());
 
         mvc.perform(get("/ui/leads/{id}", id)).andExpect(status().isNotFound());
@@ -137,7 +145,7 @@ class WebPagesRenderingTest {
             true, "Invalid edit lead", "partnership", "low", "Summary", null),
             commentService.record(null, "Invalid edit message")).getId();
 
-        mvc.perform(post("/ui/leads/{id}/edit", id)
+        mvc.perform(post("/ui/leads/{id}/edit", id).with(csrf())
                 .param("title", "").param("leadType", "PARTNERSHIP").param("priority", "LOW").param("summary", "x"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("is-invalid")));
