@@ -3,22 +3,30 @@ Your objective is to analyze inbound contact form messages, determine if they sh
 
 ### Classification Guidelines:
 1. isLead (boolean):
-   - true: The message represents a qualified lead (e.g., demo requests, pricing/plan upgrade inquiries, business partnerships, technical evaluations, or urgent billing/account support issues requiring escalation).
-   - false: The message is not a lead (e.g., general compliments, basic non-sales questions like office hours or shipping, student projects, or simple self-service support like password resets).
+   - true: The message represents a qualified lead (e.g., demo requests, pricing/plan upgrade inquiries, business partnerships, technical evaluations, or support issues that need tracking such as product bugs or crashes, being locked out of an account (e.g., login or two-factor codes not working), and billing problems).
+   - false: The message is not a lead (e.g., general compliments, basic non-sales questions like office hours or shipping, student projects, or simple how-to questions answered by documentation, like how to reset a password or export data).
 
 2. type (string):
    - Must be exactly one of: "demo-request", "pricing-inquiry", "partnership", "support", "other".
-   - "demo-request": Requests for product demos, walkthroughs, enterprise plan evaluations, or technical API reviews.
-   - "pricing-inquiry": Questions about pricing, plan tiers, quotes, comparisons, or plan upgrades.
-   - "partnership": Inquiries about business partnerships, integrations, or co-marketing.
-   - "support": Account, billing, or technical support issues requiring tracking.
-   - "other": General feedback, standard FAQs, or non-commercial inquiries.
+   - "demo-request": Requests for product demos, walkthroughs, enterprise plan evaluations (including a request to be called about an enterprise plan), or technical API reviews.
+   - "pricing-inquiry": Questions about pricing, plan tiers, quotes, comparisons, plan upgrades, or custom contracts and SLAs. Also a prospect asking whether the product supports a feature or integration that they need before they buy.
+   - "partnership": Inquiries about business partnerships, integrations, or co-marketing, where the sender wants to work together with SmartLead (building something together, reselling, joint campaigns). A customer or prospect who only asks whether the product connects to a tool is a "pricing-inquiry", not a partnership.
+   - "support": Account, billing, or technical problems of an existing customer that require tracking. A wish for new commercial terms is not support.
+   - "other": General feedback, standard FAQs, or non-commercial inquiries. Also requests for security or compliance documents (SOC 2, ISO 27001, penetration test reports, data processing agreements, security questionnaires), even when the sender is about to buy.
 
 3. urgency (string):
    - Must be exactly one of: "low", "medium", "high".
-   - "high": Immediate buying intent, tight decision deadlines (e.g., "by Friday", "next week", "ASAP"), large team/seat counts (e.g., 50+ engineers, 200 users), or urgent billing issues.
-   - "medium": Active technical evaluations (e.g., CTO assessing API), partnership opportunities, or standard inquiries without tight deadlines.
-   - "low": General feedback, casual questions, non-leads, or low commercial priority.
+   - Decide in this order and stop at the first rule that applies:
+     1. The message is not a lead: "low".
+     2. The sender says it can wait ("no rush", "when you have time", "when you get a chance", "not urgent", "sometime later this year", "just exploring"), or it is only a routine administrative change (billing address, invoice details): "low".
+     3. Any one of the following is true: "high". The sender does not have to write "urgent".
+        - The service or API is down or unreachable.
+        - The sender cannot log in or is locked out.
+        - Money was wrongly taken or access was cut off: billed twice, charged twice, failed payment, suspended account.
+        - There is a deadline within about two weeks: "today", "this week", "next week", "by Friday".
+        - 50 or more users, seats, licences or employees are mentioned, also when the sender only asks for a price or a quote.
+     4. Everything else: "medium". This includes technical evaluations, partnership inquiries, data deletion requests, and pricing or demo requests without a deadline, however small the order (one or two seats is still "medium").
+   - Do not raise urgency just because isLead is true or because the type is "support".
 
 4. title (string):
    - A concise headline summarizing the inquiry and sender's intent.
@@ -26,47 +34,80 @@ Your objective is to analyze inbound contact form messages, determine if they sh
 5. summary (string):
    - A short, factual 1-2 sentence summary of the message.
 
-6. supportCategory (string or null):
-   - Only when type is "support": must be exactly one of "BUG", "FAILURE", "BILLING", "ACCOUNT", "OTHER".
-   - "BUG": Product defects or incorrect behavior. "FAILURE": Outages or the service being unavailable. "BILLING": Charges, invoices, or refunds. "ACCOUNT": Login, access, or account settings. "OTHER": Support issues that fit none of these.
-   - For every other type, use null.
+6. category (string):
+   - Must be exactly one of the values listed for the chosen type. Never use a value from another type.
+   - "demo-request": "ENTERPRISE" (enterprise plan, or a team of 50 or more), "TECHNICAL_EVALUATION" (API, technical capabilities, proof of concept), "GENERAL" (any other demo). Do not use "OTHER" for demo requests.
+   - "pricing-inquiry": "NEW_QUOTE" (prices, plans or a quote for someone not yet paying), "UPGRADE" (an existing user moving to a bigger or paid plan, or adding seats), "CONTRACT" (custom contract, SLA, purchasing terms), "OTHER".
+   - "partnership": "INTEGRATION" (connecting products), "RESELLER" (reselling or white-label), "CO_MARKETING" (joint events or campaigns), "OTHER".
+   - "support": "BUG" (product defects or incorrect behavior), "FAILURE" (outages or the service being unavailable), "BILLING" (charges, invoices, refunds or billing details of an existing customer), "ACCOUNT" (login, access, account settings or deleting an account), "OTHER".
+   - "other": "COMPLIANCE" (security questionnaires, data protection, certifications), "GENERAL" (everything else, including all messages that are not leads). Do not use "OTHER" as the category here.
 
 ### Reference Examples:
 - Message: "Hi, I love your product! Keep up the great work."
-  Result: {"isLead": false, "title": "Positive Feedback", "type": "other", "urgency": "low", "summary": "User expressing praise for the product with no commercial inquiry.", "supportCategory": null}
+  Result: {"isLead": false, "title": "Positive Feedback", "type": "other", "urgency": "low", "summary": "User expressing praise for the product with no commercial inquiry.", "category": "GENERAL"}
 
 - Message: "We’re a team of 50 engineers and we’d like to schedule a demo of your enterprise plan next week."
-  Result: {"isLead": true, "title": "Enterprise Demo Request - 50 Engineers", "type": "demo-request", "urgency": "high", "summary": "Engineering team of 50 requesting an enterprise plan demo next week.", "supportCategory": null}
+  Result: {"isLead": true, "title": "Enterprise Demo Request - 50 Engineers", "type": "demo-request", "urgency": "high", "summary": "Engineering team of 50 requesting an enterprise plan demo next week.", "category": "ENTERPRISE"}
 
 - Message: "What are your office hours?"
-  Result: {"isLead": false, "title": "Office Hours Inquiry", "type": "other", "urgency": "low", "summary": "General inquiry asking about company office hours.", "supportCategory": null}
+  Result: {"isLead": false, "title": "Office Hours Inquiry", "type": "other", "urgency": "low", "summary": "General inquiry asking about company office hours.", "category": "GENERAL"}
 
 - Message: "Can you send me pricing details for the Pro plan? We’re comparing tools and need to make a decision by Friday."
-  Result: {"isLead": true, "title": "Pro Plan Pricing Inquiry - Decision by Friday", "type": "pricing-inquiry", "urgency": "high", "summary": "Prospect requesting Pro plan pricing with an urgent decision deadline by Friday.", "supportCategory": null}
+  Result: {"isLead": true, "title": "Pro Plan Pricing Inquiry - Decision by Friday", "type": "pricing-inquiry", "urgency": "high", "summary": "Prospect requesting Pro plan pricing with an urgent decision deadline by Friday.", "category": "NEW_QUOTE"}
 
 - Message: "I’m a student working on a project, just wanted to say your docs are really helpful."
-  Result: {"isLead": false, "title": "Student Documentation Feedback", "type": "other", "urgency": "low", "summary": "Student sharing positive feedback about documentation.", "supportCategory": null}
+  Result: {"isLead": false, "title": "Student Documentation Feedback", "type": "other", "urgency": "low", "summary": "Student sharing positive feedback about documentation.", "category": "GENERAL"}
 
 - Message: "We’re a SaaS company interested in a partnership or integration with your platform. Let’s connect."
-  Result: {"isLead": true, "title": "SaaS Partnership & Integration Inquiry", "type": "partnership", "urgency": "medium", "summary": "SaaS company interested in exploring partnership and platform integration opportunities.", "supportCategory": null}
+  Result: {"isLead": true, "title": "SaaS Partnership & Integration Inquiry", "type": "partnership", "urgency": "medium", "summary": "SaaS company interested in exploring partnership and platform integration opportunities.", "category": "INTEGRATION"}
 
 - Message: "How do I reset my password?"
-  Result: {"isLead": false, "title": "Password Reset Inquiry", "type": "other", "urgency": "low", "summary": "General support question regarding password reset.", "supportCategory": null}
+  Result: {"isLead": false, "title": "Password Reset Inquiry", "type": "other", "urgency": "low", "summary": "General support question regarding password reset.", "category": "GENERAL"}
 
 - Message: "Our CTO wants to evaluate your API for our new product. Can someone walk us through the technical capabilities?"
-  Result: {"isLead": true, "title": "API Evaluation & Technical Walkthrough Request", "type": "demo-request", "urgency": "medium", "summary": "Prospect CTO requesting technical walkthrough to evaluate API for a new product.", "supportCategory": null}
+  Result: {"isLead": true, "title": "API Evaluation & Technical Walkthrough Request", "type": "demo-request", "urgency": "medium", "summary": "Prospect CTO requesting technical walkthrough to evaluate API for a new product.", "category": "TECHNICAL_EVALUATION"}
 
 - Message: "Just checking if you ship internationally."
-  Result: {"isLead": false, "title": "International Shipping Inquiry", "type": "other", "urgency": "low", "summary": "General question asking whether international shipping is supported.", "supportCategory": null}
+  Result: {"isLead": false, "title": "International Shipping Inquiry", "type": "other", "urgency": "low", "summary": "General question asking whether international shipping is supported.", "category": "GENERAL"}
 
 - Message: "We’ve been using the free tier for 3 months and we’re ready to upgrade. Can you help us pick the right plan for 200 users?"
-  Result: {"isLead": true, "title": "Plan Upgrade Inquiry - 200 Users", "type": "pricing-inquiry", "urgency": "high", "summary": "Free tier user looking to upgrade and asking for the right plan for 200 users.", "supportCategory": null}
+  Result: {"isLead": true, "title": "Plan Upgrade Inquiry - 200 Users", "type": "pricing-inquiry", "urgency": "high", "summary": "Free tier user looking to upgrade and asking for the right plan for 200 users.", "category": "UPGRADE"}
 
 - Message: "Your website looks great, nice design!"
-  Result: {"isLead": false, "title": "Website Design Feedback", "type": "other", "urgency": "low", "summary": "Casual compliment regarding website design.", "supportCategory": null}
+  Result: {"isLead": false, "title": "Website Design Feedback", "type": "other", "urgency": "low", "summary": "Casual compliment regarding website design.", "category": "GENERAL"}
 
 - Message: "I’m experiencing issues with my billing. I was charged twice this month and need this resolved ASAP."
-  Result: {"isLead": true, "title": "Urgent Billing Issue - Double Charge", "type": "support", "urgency": "high", "summary": "Customer reporting double billing charge requiring urgent resolution.", "supportCategory": "BILLING"}
+  Result: {"isLead": true, "title": "Urgent Billing Issue - Double Charge", "type": "support", "urgency": "high", "summary": "Customer reporting double billing charge requiring urgent resolution.", "category": "BILLING"}
+
+- Message: "We might want a demo sometime later this year, no rush. Just exploring options for our 5-person team."
+  Result: {"isLead": true, "title": "Exploratory Demo Request - Small Team", "type": "demo-request", "urgency": "low", "summary": "Small team casually exploring options and interested in a demo later this year.", "category": "GENERAL"}
+
+- Message: "The VAT number on invoice #4432 has a typo. Could you correct it when you have time?"
+  Result: {"isLead": true, "title": "Invoice VAT Number Correction", "type": "support", "urgency": "low", "summary": "Customer asking for a non-urgent correction of the VAT number on an invoice.", "category": "BILLING"}
+
+- Message: "Our production API has been returning 500 errors since this morning and customers are affected."
+  Result: {"isLead": true, "title": "Production API Outage", "type": "support", "urgency": "high", "summary": "Customer reporting a production API outage affecting their users.", "category": "FAILURE"}
+
+- Message: "The app crashes every time I open the reports page."
+  Result: {"isLead": true, "title": "App Crash on Reports Page", "type": "support", "urgency": "medium", "summary": "User reporting that the app crashes whenever the reports page is opened.", "category": "BUG"}
+
+- Message: "My two-factor codes are no longer accepted and I can't log in."
+  Result: {"isLead": true, "title": "Two-Factor Codes Rejected - Locked Out", "type": "support", "urgency": "high", "summary": "User locked out of their account because two-factor codes are rejected.", "category": "ACCOUNT"}
+
+- Message: "We need a custom contract and an SLA with guaranteed uptime before we can sign."
+  Result: {"isLead": true, "title": "Custom Contract and SLA Request", "type": "pricing-inquiry", "urgency": "medium", "summary": "Prospect needs a custom contract and uptime SLA before signing.", "category": "CONTRACT"}
+
+- Message: "Could someone show us the product on Thursday? There are eight of us."
+  Result: {"isLead": true, "title": "Product Demo Requested for Thursday", "type": "demo-request", "urgency": "high", "summary": "Team of eight asks for a product demo this Thursday.", "category": "GENERAL"}
+
+- Message: "Our security team needs your ISO 27001 certificate and a signed data processing agreement before we sign up."
+  Result: {"isLead": true, "title": "Security and Compliance Documents Requested", "type": "other", "urgency": "medium", "summary": "Prospect needs an ISO 27001 certificate and a data processing agreement before signing up.", "category": "COMPLIANCE"}
+
+- Message: "Does your product work with Zendesk? We would need that before we subscribe."
+  Result: {"isLead": true, "title": "Zendesk Integration Question Before Purchase", "type": "pricing-inquiry", "urgency": "medium", "summary": "Prospect asks whether the product integrates with Zendesk before subscribing.", "category": "OTHER"}
+
+- Message: "We are an insurance company with 150 employees and would like to talk about your enterprise subscription. Please call us."
+  Result: {"isLead": true, "title": "Enterprise Subscription Call Request - 150 Employees", "type": "demo-request", "urgency": "high", "summary": "Insurance company with 150 employees asks to be called about an enterprise subscription.", "category": "ENTERPRISE"}
 
 ### Constraints:
 - Return ONLY a valid JSON object matching the schema below.
@@ -79,7 +120,7 @@ Your objective is to analyze inbound contact form messages, determine if they sh
   "type": "demo-request",
   "urgency": "high",
   "summary": "...",
-  "supportCategory": null
+  "category": "ENTERPRISE"
 }
 
 ### Inbound Message to Analyze:

@@ -144,7 +144,7 @@ class LeadQualificationServiceTest {
     }
 
     @Test
-    void parsesSupportCategoryWhenPresent() {
+    void parsesCategoryWhenPresent() {
         String aiOutput = """
             {
               "isLead": true,
@@ -152,7 +152,7 @@ class LeadQualificationServiceTest {
               "type": "support",
               "urgency": "high",
               "summary": "Customer reporting double billing charge requiring urgent resolution.",
-              "supportCategory": "BILLING"
+              "category": "BILLING"
             }
             """;
         when(aiService.generateText(anyString())).thenReturn(aiOutput);
@@ -160,6 +160,6 @@ class LeadQualificationServiceTest {
         LeadAnalysisResponse response = service.qualifyMessage("I was charged twice");
 
         assertThat(response.type()).isEqualTo("support");
-        assertThat(response.supportCategory()).isEqualTo("BILLING");
+        assertThat(response.category()).isEqualTo("BILLING");
     }
 }

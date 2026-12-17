@@ -128,7 +128,7 @@ On the list pages, click a column header to sort by it; click again to reverse t
 
 The leads list can be filtered by search text (`searchString`, trimmed and capped at 100 characters), lead type, priority, category, and a created-from and created-to date. Filters are kept when you sort or change page.
 
-To edit a lead, open it and choose edit. You can change the title (required, up to 255 characters), lead type, priority, category (used only for `SUPPORT` leads) and summary (required, up to 1,000 characters). The id, creation date and source message cannot be changed. To delete leads, select them in the list and submit; you return to the first page with your filters, sort and page size kept. Editing and deleting leads is available only in the web UI, not in the REST API. Messages can be edited from the message list or with `PUT /messages/{id}`.
+To edit a lead, open it and choose edit. You can change the title (required, up to 255 characters), lead type, priority, category (must fit the lead type, otherwise it is left empty) and summary (required, up to 1,000 characters). The id, creation date and source message cannot be changed. To delete leads, select them in the list and submit; you return to the first page with your filters, sort and page size kept. Editing and deleting leads is available only in the web UI, not in the REST API. Messages can be edited from the message list or with `PUT /messages/{id}`.
 
 Reading and creating data use the same services as the API, so they follow the same rules. A message that the AI cannot analyse is still saved; the list page then shows a warning. Templates are in `src/main/resources/templates`.
 

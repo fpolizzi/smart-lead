@@ -51,11 +51,18 @@ class LeadAnalysisMapperTest {
     }
 
     @Test
-    void categoryIsNullForNonSupportLeads() {
-        assertThat(mapper.toCategory(LeadType.DEMO_REQUEST, "BILLING")).isNull();
-        assertThat(mapper.toCategory(LeadType.PRICING_INQUIRY, null)).isNull();
-        assertThat(mapper.toCategory(LeadType.PARTNERSHIP, "BUG")).isNull();
-        assertThat(mapper.toCategory(LeadType.OTHER, "ACCOUNT")).isNull();
+    void mapsTheCategoriesOfEveryLeadType() {
+        assertThat(mapper.toCategory(LeadType.DEMO_REQUEST, "technical-evaluation")).isEqualTo(Category.TECHNICAL_EVALUATION);
+        assertThat(mapper.toCategory(LeadType.PRICING_INQUIRY, "CONTRACT")).isEqualTo(Category.CONTRACT);
+        assertThat(mapper.toCategory(LeadType.PARTNERSHIP, "CO_MARKETING")).isEqualTo(Category.CO_MARKETING);
+        assertThat(mapper.toCategory(LeadType.OTHER, "COMPLIANCE")).isEqualTo(Category.COMPLIANCE);
+    }
+
+    @Test
+    void categoryOfAnotherLeadTypeFallsBackToOther() {
+        assertThat(mapper.toCategory(LeadType.DEMO_REQUEST, "BILLING")).isEqualTo(Category.OTHER);
+        assertThat(mapper.toCategory(LeadType.PRICING_INQUIRY, null)).isEqualTo(Category.OTHER);
+        assertThat(mapper.toCategory(LeadType.PARTNERSHIP, "BUG")).isEqualTo(Category.OTHER);
     }
 
     @Test
@@ -89,7 +96,7 @@ class LeadAnalysisMapperTest {
     }
 
     @Test
-    void toTicketLeavesCategoryNullForDemoRequest() {
+    void toTicketGivesDemoRequestsACategory() {
         Comment comment = new Comment("carol@example.com", "Can we get a demo?");
         LeadAnalysisResponse analysis = new LeadAnalysisResponse(
             true, "Enterprise Demo Request", "demo-request", "medium",
@@ -98,7 +105,7 @@ class LeadAnalysisMapperTest {
         Ticket ticket = mapper.toTicket(analysis, comment);
 
         assertThat(ticket.getLeadType()).isEqualTo(LeadType.DEMO_REQUEST);
-        assertThat(ticket.getCategory()).isNull();
+        assertThat(ticket.getCategory()).isEqualTo(Category.OTHER);
         assertThat(ticket.getPriority()).isEqualTo(Priority.MEDIUM);
     }
 

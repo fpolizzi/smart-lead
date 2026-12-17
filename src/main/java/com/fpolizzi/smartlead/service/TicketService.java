@@ -36,8 +36,8 @@ public class TicketService {
 
     @Transactional
     public Ticket createFromAnalysis(LeadAnalysisResponse analysis, Comment comment) {
-        log.debug("Creating ticket: type={}, urgency={}, supportCategory={}",
-                analysis.type(), analysis.urgency(), analysis.supportCategory());
+        log.debug("Creating ticket: type={}, urgency={}, category={}",
+                analysis.type(), analysis.urgency(), analysis.category());
         return ticketRepository.save(mapper.toTicket(analysis, comment));
     }
 
@@ -75,14 +75,14 @@ public class TicketService {
         return owner != null && owner.equals(CurrentUser.username());
     }
 
-    /** The category is dropped for non-support leads, which Ticket does not allow to have one. */
+    /** A category that does not fit the lead type is dropped, as Ticket does not allow it. */
     @Transactional
     public Ticket update(Long leadId, String title, LeadType leadType, Category category,
                          Priority priority, String summary) {
         Ticket ticket = getById(leadId);
         ticket.setTitle(title);
         ticket.setLeadType(leadType);
-        ticket.setCategory(leadType == LeadType.SUPPORT ? category : null);
+        ticket.setCategory(category != null && category.appliesTo(leadType) ? category : null);
         ticket.setPriority(priority);
         ticket.setSummary(summary);
         log.debug("Updated lead id={}", leadId);
